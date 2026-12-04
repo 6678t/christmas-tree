@@ -2400,7 +2400,7 @@ textarea:focus {
 .dedication {
   position: relative;
   width: max-content;
-  max-width: min(30vw, 360px);
+  max-width: min(34vw, 430px);
   padding: 20px 26px 18px;
   border: 1px solid var(--line);
   border-radius: 4px 22px 4px 22px;
@@ -3088,7 +3088,7 @@ textarea:focus {
     animation: none;
   }
   .dedication {
-    max-width: 52vw;
+    max-width: 62vw;
     padding: 13px 15px 11px;
   }
   .dedication__name {

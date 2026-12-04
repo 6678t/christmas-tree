@@ -230,7 +230,8 @@ bus.on("ui:toast", ({ msg, dur }) => showToast(msg, dur));
    一·五、题字（To: xxx）—— 编辑 / 自适应字号 / 本地保存
    ============================================================ */
 const DEDICATION_KEY = "xmas-dedication-v1";
-let dedicationText = "亲爱的";
+const DEFAULT_DEDICATION = "韩雅轩圣诞快乐";   // 默认题字
+let dedicationText = DEFAULT_DEDICATION;
 
 // 依据字数与中文占比计算合适的字号，保证长文本不会撑破容器或遮挡圣诞树
 function fitName(el, text) {
@@ -250,6 +251,14 @@ function fitName(el, text) {
   }
   size = Math.max(minFont, Math.min(maxFont, Math.round(size)));
   el.style.setProperty("--name-size", size + "px");
+  // 短名字强制单行：万一还是折了（比如「韩雅轩圣诞快乐」），逐像素缩到进得去为止
+  if (n <= 12) {
+    let s = size;
+    while (s > minFont && el.getBoundingClientRect().height > s * 1.34) {
+      s -= 1;
+      el.style.setProperty("--name-size", s + "px");
+    }
+  }
   // 长文本改为左对齐更整齐，短文本保持自然
   el.style.letterSpacing = n > 24 ? "0.01em" : "0.03em";
 }
@@ -306,8 +315,12 @@ window.addEventListener("resize", () => {
 
 // 初始化：读取本地保存的题字
 (() => {
-  let saved = "亲爱的";
-  try { saved = localStorage.getItem(DEDICATION_KEY) ?? "亲爱的"; } catch (e) { /* 忽略 */ }
+  let saved = DEFAULT_DEDICATION;
+  try {
+    const stored = localStorage.getItem(DEDICATION_KEY);
+    // 旧默认值「亲爱的」视为未修改过，跟着换新默认
+    saved = (!stored || stored === "亲爱的") ? DEFAULT_DEDICATION : stored;
+  } catch (e) { /* 忽略 */ }
   applyDedication(saved);
 })();
 
