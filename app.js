@@ -1069,6 +1069,27 @@ els.textAdd.addEventListener("click", () => {
    ============================================================ */
 function hideIntro() { els.intro.classList.add("is-leaving"); }
 
+// 取「树上要挂哪些照片」的清单：
+//   1) 本地跑 server.js → /api/photos 扫描根目录（方便本地随便丢图）
+//   2) 静态部署（GitHub Pages 等）→ 读仓库里的 photos.json 清单
+async function fetchPhotoList() {
+  try {
+    const res = await fetch("./api/photos", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.photos) && data.photos.length) return data.photos;
+    }
+  } catch (e) { /* Pages 上必然 404，属正常 */ }
+  try {
+    const res = await fetch("./photos.json", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.photos)) return data.photos;
+    }
+  } catch (e) { /* 没有清单直接跳过 */ }
+  return [];
+}
+
 // 自动把项目根目录里的图片挂到树上（服务器 /api/photos 扫描）。
 // 只加载一次；用 url 去重，避免和用户通过面板上传的同名图重复。
 let localPhotosLoaded = false;
@@ -1076,10 +1097,7 @@ async function loadLocalPhotos() {
   if (localPhotosLoaded) return;
   localPhotosLoaded = true;
   try {
-    const res = await fetch("./api/photos");
-    if (!res.ok) return;
-    const data = await res.json();
-    const list = Array.isArray(data.photos) ? data.photos : [];
+    const list = await fetchPhotoList();
     if (!list.length) return;
     const existing = new Set(photos.map(p => p.src));
     let added = 0;

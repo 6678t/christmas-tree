@@ -1,5 +1,7 @@
 # 🎄 A Christmas Wish · 3D 粒子圣诞树（无摄像头 / 无手势版）
 
+**在线看：<https://lishiyun821.github.io/christmas-tree/>**
+
 > 原始项目：[**Mzying022/christmas-tree**](https://github.com/Mzying022/christmas-tree) · MIT License
 > 本仓库是它的**修改版**：去掉了 MediaPipe 手部识别与摄像头功能，其余（3D 粒子树、照片挂树、可编辑题字、净屏观赏）全部保留。
 > 原始 README 保留在 `README.original.md`。
@@ -46,7 +48,26 @@ python -m http.server 5173
 Windows 也可以双击 `start.bat`。
 
 > `server.js` 会额外提供 `/api/photos` 接口，自动把根目录里的图片列出来挂到树上。
-> 用纯静态服务器（如 python）时该接口 404，代码会自动跳过——照片仍可用「回忆」手动上传。
+> 纯静态托管（GitHub Pages）没有这个接口，代码会自动退回读 `photos.json` 清单。
+
+### 给线上站点加照片
+
+线上没有后端，照片走仓库里的清单（Pages 每次 push 自动重建）：
+
+1. 把图片放进 `photos/` 目录（例如 `photos/2026-spring.jpg`）
+2. 在 `photos.json` 里加一条：
+
+```json
+{
+  "photos": [
+    { "url": "./photos/2026-spring.jpg", "name": "那年春天" }
+  ]
+}
+```
+
+3. push，等 30 秒重建完成，照片就会挂到树上。
+
+> 通过页面「回忆」上传的照片只存在于当前浏览器内存里，刷新就没了——线上想长期保留请用上面的清单。
 
 ## 🎮 操作
 
