@@ -229,7 +229,8 @@ bus.on("ui:toast", ({ msg, dur }) => showToast(msg, dur));
 /* ============================================================
    一·五、题字（To: xxx）—— 编辑 / 自适应字号 / 本地保存
    ============================================================ */
-const DEDICATION_KEY = "xmas-dedication-v1";
+// 存储键升到 v2：所有访客（含存过旧默认值的）统一换成新默认题字
+const DEDICATION_KEY = "xmas-dedication-v2";
 const DEFAULT_DEDICATION = "韩雅轩圣诞快乐";   // 默认题字
 let dedicationText = DEFAULT_DEDICATION;
 
@@ -318,7 +319,7 @@ window.addEventListener("resize", () => {
   let saved = DEFAULT_DEDICATION;
   try {
     const stored = localStorage.getItem(DEDICATION_KEY);
-    // 旧默认值「亲爱的」视为未修改过，跟着换新默认
+    // 没存过（含所有老访客，他们的值是旧键）→ 用新默认；存过就是自己改过的，保留
     saved = (!stored || stored === "亲爱的") ? DEFAULT_DEDICATION : stored;
   } catch (e) { /* 忽略 */ }
   applyDedication(saved);
