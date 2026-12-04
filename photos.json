@@ -1,3 +1,5 @@
 {
-  "photos": []
+  "photos": [
+    { "url": "./docs/preview.png", "name": "测试照片" }
+  ]
 }
