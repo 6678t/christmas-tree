@@ -17,6 +17,17 @@ let treePoints, treeUniforms;
 let ringGroup;
 let heartGroup, heartLight, heartGlow;
 let photoObjects = [];
+let starPoints = null;
+
+// —— 入场动效状态 ——
+let camStartZ = 44, camEndZ = 19;
+let entered = false;        // 相机推进是否结束（结束后交还鼠标控制）
+let flashFired = false;     // 落位闪光是否已触发
+let flashT = -1;            // 闪光发生的时刻（用于树体脉冲与曝光爆闪）
+let timeOffset = 0;         // 重播入场时的时间原点偏移
+const nowT = () => (clock ? clock.getElapsedTime() - timeOffset : 0);
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
 const _v = new THREE.Vector3();
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -174,24 +185,38 @@ const VERT = `
   attribute float aSize;
   attribute float aPhase;
   attribute vec3 aColor;
+  attribute float aOrder;          // 入场顺序：0 = 树底先落位，1 = 树尖最后
   uniform float uSpread;
   uniform float uTime;
   uniform float uDpr;
   uniform float uFade;
+  uniform float uAssemble;         // 入场进度 0→1
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
-    vec3 pos = mix(aTree, aScatter, uSpread);
+    // 入场：从远处球壳旋入树形（每颗粒子按 aOrder 错峰）
+    float prog = clamp((uAssemble - aOrder * 0.55) / 0.45, 0.0, 1.0);
+    float e = prog * prog * (3.0 - 2.0 * prog);
+    vec3 pos = mix(aScatter * 1.28, aTree, e);
+    // 旋入：飞行途中绕 Y 轴转，落位时归零
+    float ang = (1.0 - e) * (2.6 - aOrder * 1.6);
+    float ca = cos(ang), sa = sin(ang);
+    pos.xz = mat2(ca, -sa, sa, ca) * pos.xz;
+    // 途中轻抛，落位时收回
+    pos.y += (1.0 - e) * 1.9 * sin(clamp(aOrder, 0.0, 1.0) * 3.14159265);
     // 散开时的漂浮扰动
     float w = uSpread * 0.5;
     pos.x += sin(uTime * 0.7 + aPhase) * w;
     pos.y += cos(uTime * 0.55 + aPhase) * w;
     pos.z += sin(uTime * 0.65 + aPhase * 1.4) * w;
     vColor = aColor;
-    // 闪烁 × 整体淡出（OK 文案时粒子隐去）
-    vAlpha = (0.55 + 0.45 * sin(uTime * 2.2 + aPhase * 2.0)) * uFade;
+    // 闪烁 × 整体淡出（OK 文案时粒子隐去）× 入场显影（飞行中更亮，像拖尾流星）
+    float arrive = smoothstep(0.04, 0.55, prog);
+    float streak = 1.0 + 1.15 * sin(prog * 3.14159265);
+    vAlpha = (0.55 + 0.45 * sin(uTime * 2.2 + aPhase * 2.0)) * uFade * arrive * streak;
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aSize * uDpr * (72.0 / max(-mv.z, 0.1)) * (1.0 - 0.25 * uSpread);
+    gl_PointSize = aSize * uDpr * (72.0 / max(-mv.z, 0.1)) * (1.0 - 0.25 * uSpread)
+                 * mix(1.5, 1.0, e) * (0.35 + 0.65 * arrive);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -236,6 +261,7 @@ function buildTreeParticles() {
   const colors = new Float32Array(PARTICLE_COUNT * 3);
   const sizes = new Float32Array(PARTICLE_COUNT);
   const phases = new Float32Array(PARTICLE_COUNT);
+  const orders = new Float32Array(PARTICLE_COUNT);
 
   for (let i = 0; i < PARTICLE_COUNT; i++) {
     const tp = spiralTreePoint(i, PARTICLE_COUNT);
@@ -247,6 +273,9 @@ function buildTreeParticles() {
     // 大小分层：多数细密星点 + 少量较大亮点，制造闪烁层次
     sizes[i] = Math.random() < 0.08 ? rand(2.2, 3.4) : rand(0.7, 1.7);
     phases[i] = rand(0, Math.PI * 2);
+    // 自下而上：树底先亮，树尖最后，掺 25% 随机让边缘不那么齐
+    const tNorm = tp.t ?? clamp((tp.y - TREE_BOTTOM) / TREE_H);
+    orders[i] = clamp(tNorm * 0.75 + Math.random() * 0.25);
   }
 
   geo.setAttribute("position", new THREE.BufferAttribute(tree, 3)); // 占位，实际用 aTree
@@ -255,12 +284,14 @@ function buildTreeParticles() {
   geo.setAttribute("aColor", new THREE.BufferAttribute(colors, 3));
   geo.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
   geo.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+  geo.setAttribute("aOrder", new THREE.BufferAttribute(orders, 1));
 
   treeUniforms = {
     uSpread: { value: 0 },
     uTime: { value: 0 },
     uDpr: { value: Math.min(window.devicePixelRatio || 1, 2) },
     uFade: { value: 1 },
+    uAssemble: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: treeUniforms,
@@ -367,11 +398,13 @@ function buildStars() {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+  starPoints = new THREE.Points(g, new THREE.PointsMaterial({
     size: 0.62, vertexColors: true, transparent: true, opacity: 0.78,
     sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending,
     map: radialTexture("rgba(255,255,255,1)", "rgba(255,255,255,0.25)", "rgba(255,255,255,0)"),
-  })));
+  }));
+  starPoints.material.opacity = 0;
+  scene.add(starPoints);
 }
 
 /* ============================================================
@@ -416,7 +449,7 @@ function createPhotoObject(rec) {
     sx: sc.x, sy: sc.y, sz: sc.z,
     baseRotY: rand(-0.3, 0.3), phase: rand(0, 6.28),
     style: rec.id % ENTRANCES.length,
-    enterStart: clock ? clock.getElapsedTime() : 0,
+    enterStart: clock ? nowT() : 0,
     enterDur: rand(0.85, 1.35),
     highlight: 0, highlightTarget: 0,
   };
@@ -507,7 +540,48 @@ function updatePhotos(time, fade = 1) {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  const time = clock.getElapsedTime();
+  const time = nowT();
+
+  /* ---------------- 入场特效 ----------------
+     0.15s 起粒子自远处旋入 → 约 3.8s 全部落位
+     同时相机从 2.35 倍距离缓推到位
+     3.5s 落位闪光 · 3.45s 心灯弹出 · 3.15s 底部光环绽放
+     ------------------------------------------- */
+  const FLY_START = 0.15, FLY_DUR = 3.6;
+  const asm = clamp((time - FLY_START) / FLY_DUR);
+  if (treeUniforms) treeUniforms.uAssemble.value = asm;
+
+  if (starPoints) starPoints.material.opacity = 0.78 * clamp(time / 2.2);
+
+  if (!entered) {
+    const k = easeOutCubic(clamp((time - 0.05) / 4.15));
+    camera.position.z = lerp(camStartZ, camEndZ, k);
+    camera.position.y = lerp(3.6, 1.2, k);
+    if (k >= 1) { entered = true; controls.enabled = true; }
+  }
+
+  if (!flashFired && asm > 0.9) {
+    flashFired = true; flashT = time;
+    bus.emit("entrance:flash");
+    setTimeout(() => bus.emit("entrance:lit"), 520);   // 闪光过后再放界面出来
+  }
+
+  // 闪光脉冲：树体微胀 + 曝光一顶，像被点亮的一瞬
+  let flashK = 0;
+  if (flashT >= 0) {
+    const fp = clamp((time - flashT) / 0.95);
+    flashK = Math.sin(fp * Math.PI);
+    renderer.toneMappingExposure = 1.15 + 0.42 * flashK;
+  }
+
+  // 心灯：粒子落位后从一点弹出（带轻微过冲）
+  const hp = clamp((time - 3.45) / 0.95);
+  if (hp > 0) {
+    heartGroup.visible = true;
+    heartGroup.scale.setScalar(Math.max(0.001, easeOutBack(hp)));
+  }
+  const ringIn = easeOutCubic(clamp((time - 3.15) / 1.6));
+  ringGroup.scale.setScalar(0.25 + 0.75 * ringIn);
 
   // 手势 → 形态
   let target = smoothstep(0.16, 0.82, gesture.openness);
@@ -523,7 +597,7 @@ function animate() {
 
   const sTarget = gesture.handPresent ? clamp(gesture.scale, 0.55, 1.75) : 1;
   scaleCur += (sTarget - scaleCur) * (1 - Math.exp(-dt * 4));
-  treeRoot.scale.setScalar(scaleCur);
+  treeRoot.scale.setScalar(scaleCur * (1 + 0.045 * flashK));
 
   // 旋转：基础缓慢旋转 + 手掌顺逆时针控制；OK 四散时轻微加速，营造绽放感
   spinCur += (gesture.spin - spinCur) * (1 - Math.exp(-dt * 6));
@@ -539,12 +613,14 @@ function animate() {
   // 光环随散开淡入并反向缓慢旋转（跟随整体淡出）
   ringGroup.children.forEach(r => {
     r.rotation.y += dt * r.userData.speed * (1 + spreadCur);
-    r.material.opacity = (0.35 + spreadCur * 0.4) * fadeCur;
+    r.material.opacity = (0.35 + spreadCur * 0.4) * fadeCur * ringIn;
   });
 
   // 心形呼吸（跟随整体淡出）
   const pulse = 0.85 + 0.15 * Math.sin(time * 2.1);
-  heartLight.intensity = (2.8 + pulse * 1.2) * fadeCur;
+  const heartIn = clamp((time - 3.45) / 1.2);
+  const burst = 1 + 2.2 * Math.sin(clamp(heartIn) * Math.PI);   // 一亮一收的爆闪
+  heartLight.intensity = (2.8 + pulse * 1.2) * fadeCur * heartIn * burst;
   heartGlow.material.opacity = (0.6 + pulse * 0.3) * fadeCur;
   heartGlow.scale.setScalar(3.0 + pulse * 0.5);
   heartGroup.rotation.z = Math.sin(time * 0.5) * 0.06;
@@ -552,6 +628,21 @@ function animate() {
   updatePhotos(time, fadeCur);
   controls.update();
   renderer.render(scene, camera);
+}
+
+/** 重播入场特效（R 键） */
+export function replayEntrance() {
+  if (!booted) return;
+  timeOffset = clock.getElapsedTime();     // 时间轴归零
+  entered = false;
+  flashFired = false;
+  flashT = -1;
+  controls.enabled = false;
+  camera.position.set(0, 3.6, camStartZ);
+  if (heartGroup) { heartGroup.visible = false; heartGroup.scale.setScalar(0.001); }
+  if (ringGroup) ringGroup.scale.setScalar(0.22);
+  if (treeUniforms) treeUniforms.uAssemble.value = 0;
+  renderer.toneMappingExposure = 1.15;
 }
 
 /* ============================================================
@@ -576,8 +667,10 @@ export function bootScene() {
   camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
   // 竖屏把相机拉远，保证整棵树进画面
   const _aspect = window.innerWidth / window.innerHeight;
-  const _startDist = _aspect < 0.75 ? 30 : (_aspect < 1.05 ? 24 : 19);
-  camera.position.set(0, 1.2, _startDist);
+  camEndZ = _aspect < 0.75 ? 30 : (_aspect < 1.05 ? 24 : 19);
+  // 入场：相机从很远处、略高处缓推到位
+  camStartZ = camEndZ * 2.35;
+  camera.position.set(0, 3.6, camStartZ);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -587,6 +680,7 @@ export function bootScene() {
   controls.maxDistance = 40;
   controls.maxPolarAngle = Math.PI * 0.88;
   controls.target.set(0, 0.4, 0);
+  controls.enabled = false;      // 入场推镜期间锁定鼠标，推完自动交还
 
   clock = new THREE.Clock();
 
@@ -597,6 +691,11 @@ export function bootScene() {
   buildTreeParticles();
   buildGroundRings();
   buildTopHeart();
+
+  // 入场起点：心灯收成一点、光环收到中心、整体可见但未成形
+  heartGroup.scale.setScalar(0.001);
+  heartGroup.visible = false;
+  ringGroup.scale.setScalar(0.22);
 
   // 照片由 app.js 在启动时从 /api/photos 自动加载，这里不再塞默认示例图。
   // 若调用方已提前 addPhoto（如 localStorage 恢复），则正常创建其 3D 对象。

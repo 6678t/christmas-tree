@@ -3,7 +3,7 @@
 // 原始项目：https://github.com/Mzying022/christmas-tree (MIT)
 // 本版本移除了 MediaPipe 手势与摄像头相关代码，只保留 3D 场景与界面交互
 // ============================================================
-import { bootScene, addPhoto, removePhoto, getScreenPhotos, highlightPhoto, pulsePhoto } from "./main.js";
+import { bootScene, addPhoto, removePhoto, getScreenPhotos, highlightPhoto, pulsePhoto, replayEntrance } from "./main.js";
 import { gesture, photos, bus } from "./store.js";
 
 console.log("✅ app.js loaded");
@@ -173,22 +173,25 @@ function ensureDebugPanel() {
 }
 window.addEventListener("keydown", (e) => {
   if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.key === "d" || e.key === "D") {
-    debugOn = !debugOn;
-    const p = ensureDebugPanel();
-    p.style.display = debugOn ? "block" : "none";
-    if (debugOn) showToast("手势调试面板已开启（再按 D 关闭）", 2200);
-  }
-  if (e.key === "v" || e.key === "V") {
-    trackingVisible = !trackingVisible;
-    showToast(trackingVisible ? "手势追踪可视化已开启" : "手势追踪可视化已关闭", 1800);
-  }
   if (e.key === "r" || e.key === "R") {
-    resetGestureState();
+    // 重播入场：黑场幕 + 星云聚拢 + 落位闪光
+    const veil = document.getElementById("enter-veil");
+    if (veil) {
+      veil.style.transition = "none";
+      veil.style.opacity = "1";
+      void veil.offsetWidth;
+      setTimeout(() => {
+        veil.style.transition = "opacity 0.9s ease 0.45s";
+        veil.style.opacity = "0";
+      }, 60);
+    }
+    root.classList.add("is-entering");
+    replayEntrance();
+    showToast("重播入场 ✦", 1600);
   }
   if (e.key === "p" || e.key === "P") {
     const on = togglePreviewMode();
-    showToast(on ? "净屏观赏 · 树仍随手而动（点右上「退出观赏」或按 P 返回）" : "已退出净屏观赏", 2000);
+    showToast(on ? "净屏观赏 · 点右上「退出观赏」或按 P 返回" : "已退出净屏观赏", 2000);
   }
 });
 
@@ -1105,7 +1108,7 @@ function showWelcomeOnce() {
     // 14 秒后自动收起（用户仍可随时手动关）；看过一次就不再打扰
     welcomeTimer = setTimeout(dismissWelcome, 14000);
   };
-  setTimeout(reveal, 1400);
+  setTimeout(reveal, 5200);   // 等入场特效（约 4.6s）走完再出现，不挡镜头
 }
 function dismissWelcome() {
   if (welcomeTimer) { clearTimeout(welcomeTimer); welcomeTimer = null; }
@@ -1117,16 +1120,50 @@ if (els.welcomeClose) els.welcomeClose.addEventListener("click", dismissWelcome)
 
 function enterExperience() {
   hideIntro();
+
+  // 黑场幕：进场瞬间压黑，避免开场页与 3D 场景硬切
+  root.classList.add("is-entering");      // 入场期间先让界面让位
+
+  const veil = document.getElementById("enter-veil");
+  if (veil) {
+    veil.style.transition = "none";
+    veil.style.opacity = "1";
+    void veil.offsetWidth;      // 立刻提交这一帧，否则浏览器会把 1→0 合成一步、黑场幕根本不出现
+  }
+
   bootScene();
+
+  if (veil) {
+    requestAnimationFrame(() => {
+      veil.style.transition = "opacity 1.15s ease 0.62s";   // 先全黑停一下，遮住开场页退场
+      veil.style.opacity = "0";
+    });
+  }
   loadLocalPhotos();          // 根目录图片自动上树（无需手动删默认图/上传）
   root.classList.add("is-live");
   if (els.intro) setTimeout(() => { els.intro.style.display = "none"; }, 1000);
   showWelcomeOnce();
 }
 
+// 树亮了之后，界面再浮现
+bus.on("entrance:lit", () => {
+  root.classList.remove("is-entering");
+});
+
+// 粒子全部落位那一刻：全屏爆闪
+bus.on("entrance:flash", () => {
+  const f = document.getElementById("enter-flash");
+  if (!f) return;
+  f.classList.remove("is-on");
+  void f.offsetWidth;          // 强制重排，保证动画每次都能重启
+  f.classList.add("is-on");
+  setTimeout(() => f.classList.remove("is-on"), 1200);
+});
+
 els.startDemo.addEventListener("click", () => {
   enterExperience();
-  showToast("拖拽旋转 · 滚轮缩放 · 点「回忆」把照片挂上树 ✦", 4200);
+  // 等入场特效走完再提示，别在聚拢时抢镜
+  setTimeout(() => showToast("拖拽旋转 · 滚轮缩放 · 点「回忆」挂照片 · 按 R 重播入场 ✦", 4600), 5000);
 });
 
 // 净屏观赏：顶栏按钮 + 右上角退出按钮（看得见的入口，不必记快捷键）
