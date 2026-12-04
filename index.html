@@ -5,7 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#030b08">
 <title>A Christmas Wish · 圣诞的心愿</title>
-<link rel="stylesheet" href="./styles.css">
+<script>
+/* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
+   这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
+(function () {
+  var BUILD = "20261205a";
+  fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.text() : ""; })
+    .then(function (t) {
+      var v = (t || "").trim();
+      if (!v || v === BUILD) return;
+      try {
+        if (sessionStorage.getItem("xmas-build-reload") === v) return;   // 防循环
+        sessionStorage.setItem("xmas-build-reload", v);
+      } catch (e) {}
+      location.replace(location.pathname + "?v=" + encodeURIComponent(v));
+    })
+    .catch(function () {});
+})();
+</script>
+<link rel="stylesheet" href="./styles.css?v=20261205a">
 
 <!-- Three.js 模块映射：全部指向本地 vendor，彻底摆脱 CDN，离线可用 -->
 <script type="importmap">
@@ -272,6 +291,6 @@
 <div class="enter-veil" id="enter-veil" aria-hidden="true"></div>
 <div class="enter-flash" id="enter-flash" aria-hidden="true"></div>
 
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=20261205a"></script>
 </body>
 </html>
