@@ -1,16 +1,31 @@
 // ============================================================
-// app.js — MediaPipe 手势识别 + 全部 UI 交互
+// app.js — 全部 UI 交互（无摄像头 / 无手势版本）
+// 原始项目：https://github.com/Mzying022/christmas-tree (MIT)
+// 本版本移除了 MediaPipe 手势与摄像头相关代码，只保留 3D 场景与界面交互
 // ============================================================
 import { bootScene, addPhoto, removePhoto, getScreenPhotos, highlightPhoto, pulsePhoto } from "./main.js";
-import { HandLandmarker, FilesetResolver } from "./vendor/mediapipe/vision_bundle.mjs";
 import { gesture, photos, bus } from "./store.js";
-import { recognize, applyTakeover, updateTrainer, initTrainer, showTrainer, resetRecognition, setPreviewMode, togglePreviewMode, config as learnConfig } from "./gesture-learn.js";
 
 console.log("✅ app.js loaded");
 
 /* --------------------- DOM --------------------- */
 const $ = (id) => document.getElementById(id);
 const root = $("experience");
+
+/* ---- 手势模块已移除：保留最小占位，供原代码路径安全调用 ---- */
+const learnConfig = { previewMode: false };
+function setPreviewMode(on) {
+  learnConfig.previewMode = !!on;
+  if (root) root.classList.toggle("is-cinema", learnConfig.previewMode);
+  return learnConfig.previewMode;
+}
+function togglePreviewMode() { return setPreviewMode(!learnConfig.previewMode); }
+const recognize = () => {};
+const applyTakeover = () => {};
+const updateTrainer = () => {};
+const initTrainer = () => {};
+const showTrainer = () => {};
+const resetRecognition = () => {};
 const els = {
   intro: $("intro"),
   startCamera: $("start-camera"),
@@ -79,8 +94,8 @@ let modelOk = false;
 let stream = null;
 let loopRunning = false;
 let lastVideoTime = -1;
-let overlayCtx = els.overlay.getContext("2d");
-let trailCtx = els.trail.getContext("2d");
+let overlayCtx = els.overlay ? els.overlay.getContext("2d") : null;
+let trailCtx = els.trail ? els.trail.getContext("2d") : null;
 const pinchStates = [false, false];
 const pointStates = [false, false];   // 指向迟滞状态，防止边界抖动
 const okStates = [false, false];      // OK 迟滞状态
@@ -297,44 +312,15 @@ window.addEventListener("resize", () => {
    二、加载手部模型
    ============================================================ */
 function setStatus(text, kind = "") {
+  if (!els.loadStatusText || !els.loadStatus) return;
   els.loadStatusText.textContent = text;
   els.loadStatus.classList.toggle("is-ready", kind === "ready");
   els.loadStatus.classList.toggle("is-error", kind === "error");
 }
 
-async function loadHandModel() {
-  setStatus("正在准备手势识别…");
-  const opts = (delegate) => ({
-    baseOptions: { modelAssetPath: "./hand_landmarker.task", delegate },
-    numHands: 2,
-    runningMode: "VIDEO",
-    minHandDetectionConfidence: 0.55,
-    minHandPresenceConfidence: 0.55,
-    minTrackingConfidence: 0.5,
-  });
-  try {
-    // 本地 WASM 目录；自动探测 SIMD 支持并加载对应文件
-    const vision = await FilesetResolver.forVisionTasks("./vendor/mediapipe/wasm");
-    try {
-      handLandmarker = await HandLandmarker.createFromOptions(vision, opts("GPU"));
-    } catch (e) {
-      console.warn("GPU 推理不可用，回退 CPU", e);
-      // GPU 失败后需要重新获取 wasm 文件集，否则 GPU 上下文可能已污染
-      const visionCpu = await FilesetResolver.forVisionTasks("./vendor/mediapipe/wasm");
-      handLandmarker = await HandLandmarker.createFromOptions(visionCpu, opts("CPU"));
-    }
-    modelOk = true;
-    setStatus("手势识别已就绪 · 点击开启摄像头", "ready");
-  } catch (err) {
-    console.error("手势模型加载失败", err);
-    modelOk = false;
-    setStatus("手势模型加载失败 · 请刷新重试或使用漫游模式", "error");
-    showToast("手势模型加载失败，请刷新页面重试", 4500);
-  } finally {
-    modelResolve?.(modelOk);
-  }
-}
-loadHandModel();
+// 手势模型已移除：不再加载 MediaPipe，也不再占用摄像头
+async function loadHandModel() { modelOk = false; return false; }
+modelResolve?.(false);
 
 /* ============================================================
    三、手势分类
@@ -612,6 +598,7 @@ function updateGesture(results) {
    四、2D 绘制：手部骨架 + 手掌轨迹
    ============================================================ */
 function drawOverlay(landmarksList) {
+  if (!overlayCtx || !els.overlay) return;
   const w = els.overlay.width, h = els.overlay.height;
   overlayCtx.clearRect(0, 0, w, h);
   const accent = gesture.pinch ? "#ffe6a8" : gesture.point ? "#bfe9d3" : "#f0d9a6";
@@ -780,6 +767,7 @@ function drawTrail() {
    五、UI 状态更新
    ============================================================ */
 function updateHUD() {
+  if (!els.gestureDock || !els.gestureTitle || !els.handCount) return;
   const label = {
     idle: ["等待手势", "张开手掌，让树在光里舒展", 0.15],
     fist: ["握拳 · 聚合", "星光收拢，化作一棵圣诞树", 1 - gesture.openness],
@@ -1127,79 +1115,25 @@ function dismissWelcome() {
 }
 if (els.welcomeClose) els.welcomeClose.addEventListener("click", dismissWelcome);
 
-function enterExperience(withCamera) {
+function enterExperience() {
   hideIntro();
   bootScene();
   loadLocalPhotos();          // 根目录图片自动上树（无需手动删默认图/上传）
-  root.classList.toggle("is-live", withCamera);
-  els.cameraPanel.classList.toggle("is-visible", withCamera);
-  els.cameraPanel.classList.toggle("is-collapsed", !withCamera);
-  setTimeout(() => { els.intro.style.display = "none"; }, 1000);
+  root.classList.add("is-live");
+  if (els.intro) setTimeout(() => { els.intro.style.display = "none"; }, 1000);
   showWelcomeOnce();
 }
 
-async function startCamera() {
-  if (stream) { enterExperience(true); startLoop(); return; }
-
-  // 模型未就绪时先等待，而不是静默无响应
-  if (!handLandmarker) {
-    els.startLabel.textContent = "模型加载中…";
-    setStatus("手势模型加载中，请稍候…");
-    const ok = await modelReady;
-    if (!ok || !handLandmarker) {
-      els.startLabel.textContent = "开启摄像头";
-      showToast("手势模型加载失败，请刷新页面重试", 4500);
-      return;
-    }
-  }
-
-  els.startLabel.textContent = "正在开启…";
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
-      audio: false,
-    });
-    els.webcam.srcObject = stream;
-    await els.webcam.play();
-    els.overlay.width = els.webcam.videoWidth || 1280;
-    els.overlay.height = els.webcam.videoHeight || 720;
-    els.webcam.classList.add("is-playing");
-    lastVideoTime = -1;
-    enterExperience(true);
-    startLoop();
-    showToast("摄像头已开启 · 试试握拳与张开 ✦", 3600);
-  } catch (e) {
-    console.error(e);
-    showToast("摄像头开启失败：" + (e.message || e.name), 4200);
-  }
-  els.startLabel.textContent = "开启摄像头";
-}
-
-els.startCamera.addEventListener("click", startCamera);
 els.startDemo.addEventListener("click", () => {
-  enterExperience(false);
-  showToast("漫游模式 · 拖拽旋转，滚轮缩放，也可上传照片", 4200);
+  enterExperience();
+  showToast("拖拽旋转 · 滚轮缩放 · 点「回忆」把照片挂上树 ✦", 4200);
 });
-
-els.cameraToggle.addEventListener("click", () => {
-  if (stream) {
-    els.cameraPanel.classList.toggle("is-visible");
-  } else {
-    setStatus(handLandmarker ? "点击开启摄像头" : "手势模型加载中…", handLandmarker ? "ready" : "");
-    startCamera();
-  }
-});
-els.cameraClose.addEventListener("click", () => els.cameraPanel.classList.remove("is-visible"));
-
-// 手势训练师：初始化面板 + 顶栏入口
-initTrainer();
-$("trainer-btn").addEventListener("click", showTrainer);
 
 // 净屏观赏：顶栏按钮 + 右上角退出按钮（看得见的入口，不必记快捷键）
 function enterCinema() {
   dismissWelcome();           // 主动进净屏即视为已了解引导，收起并记住
   setPreviewMode(true);
-  showToast("净屏观赏 · 树仍随手而动，点右上「退出观赏」返回", 2400);
+  showToast("净屏观赏 · 点右上「退出观赏」返回", 2400);
 }
 function exitCinema() {
   setPreviewMode(false);
@@ -1223,46 +1157,6 @@ document.addEventListener("fullscreenchange", () => {
 /* ============================================================
    十、检测循环
    ============================================================ */
-function startLoop() {
-  if (loopRunning) return;
-  loopRunning = true;
-
-  function frame(t) {
-    requestAnimationFrame(frame);
-    if (!stream || !handLandmarker || els.webcam.readyState < 2) return;
-    if (els.webcam.currentTime === lastVideoTime) return;
-    lastVideoTime = els.webcam.currentTime;
-
-    let results;
-    try {
-      results = handLandmarker.detectForVideo(els.webcam, t);
-    } catch (e) {
-      console.error("detectForVideo", e);
-      return;
-    }
-
-    const landmarks = updateGesture(results);
-
-    // —— 机器学习识别：对主导手提取特征 → 预测 → 可选接管 ——
-    const learnLm = currentLandmarks[leadHandIdx] || currentLandmarks[0];
-    recognize(learnLm || null);
-    applyTakeover();
-
-    drawOverlay(landmarks);
-    drawTrail();
-    updateHUD();
-    watchOkPulse();
-    updateTrainer(t);
-  }
-  requestAnimationFrame(frame);
-}
-
-// 无摄像头时也保持轨迹画布干净
-requestAnimationFrame(function idleDraw() {
-  if (!loopRunning) drawTrail();
-  requestAnimationFrame(idleDraw);
-});
-
 // 键盘快捷：Esc 关闭大图 / 面板
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;

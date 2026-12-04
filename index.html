@@ -62,18 +62,6 @@
         </svg>
         <span>回忆</span>
       </button>
-      <button class="icon-btn" id="camera-toggle" title="摄像头" aria-label="摄像头">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-          <rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10l6-3v10l-6-3z" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide" id="trainer-btn" title="手势训练师" aria-label="手势训练师">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/>
-        </svg>
-        <span>训练师</span>
-      </button>
       <span class="action-rule"></span>
       <button class="icon-btn icon-btn--wide" id="cinema-btn" title="净屏观赏：隐藏所有提示，只看星光" aria-label="净屏观赏">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -83,18 +71,6 @@
       </button>
     </nav>
   </header>
-
-  <!-- ============ 手势状态提示 ============ -->
-  <div class="gesture-pill" id="gesture-pill">
-    <div class="gesture-pill__orb"><i></i></div>
-    <div class="gesture-pill__copy">
-      <div class="gesture-pill__title" id="gesture-title">等待手势</div>
-      <div class="gesture-pill__sub" id="gesture-sub">张开手掌，让树在光里舒展</div>
-    </div>
-    <div class="gesture-pill__meter"><i id="gesture-meter"></i></div>
-  </div>
-
-  <div class="move-hint">移动手掌，让光追随你的轨迹 ✦</div>
 
   <!-- ============ 左侧题字牌（To: xxx） ============ -->
   <div class="dedication" id="dedication">
@@ -114,69 +90,6 @@
       </svg>
     </button>
   </div>
-
-  <!-- ============ 底部手势说明 ============ -->
-  <div class="gesture-dock" id="gesture-dock">
-    <div class="gesture-item" data-gesture="fist">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 15V9.5a2 2 0 014 0V14M13 13V8a2 2 0 014 0v5M17 13V9.5a2 2 0 014 0V15M21 12.5a2 2 0 014 0V19c0 5-3.5 8-8.5 8h-2C10 27 7 24 7 19v-2l-2-1.5a2 2 0 012.6-3L9 14"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>握拳聚合</b><small>粒子收拢成树</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="open">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 17V8a2 2 0 014 0v7M13 15V6a2 2 0 014 0v9M17 15V7.5a2 2 0 014 0V16M21 14.5a2 2 0 014 0v5c0 5-3.5 7.5-8.5 7.5h-2C10 27 7 24.5 7 19.5V16l-2-1.5a2 2 0 012.6-3L9 13"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>张开散开</b><small>缩放 · 扩散</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="spin">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M26 13A11 11 0 107 24"/><path d="M26 6v7h-7"/>
-          <path d="M22 19a7 7 0 11-9-5"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>旋掌转动</b><small>顺逆时针转树</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="ok">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 20V7a2 2 0 014 0v13M18 20v-9a2 2 0 014 0v9"/>
-          <circle cx="9" cy="22" r="3"/><circle cx="23" cy="22" r="3"/>
-          <path d="M12 25h8"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>OK · 心愿</b><small>拇指食指成圈，星光四散，浮现一句心里话</small></span>
-    </div>
-  </div>
-
-  <!-- ============ 摄像头小窗 ============ -->
-  <aside class="camera-panel is-collapsed" id="camera-panel">
-    <div class="camera-panel__head">
-      <span><i class="live-dot"></i>LIVE · 手势捕捉</span>
-      <button id="camera-close" aria-label="收起摄像头">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <div class="video-wrap">
-      <video id="webcam" autoplay playsinline muted></video>
-      <canvas id="hand-overlay"></canvas>
-      <div class="video-placeholder" id="video-placeholder">
-        <span class="video-placeholder__ring"></span>
-        <span>等待画面</span>
-      </div>
-      <div class="video-tint"></div>
-      <div class="scanline"></div>
-    </div>
-    <div class="camera-panel__foot">
-      <span class="tracking-state"><i id="camera-tracking"></i>手部追踪</span>
-      <span class="hand-count" id="hand-count">0 / 2</span>
-    </div>
-  </aside>
 
   <!-- ============ 回忆相册面板 ============ -->
   <div class="panel-scrim" id="panel-scrim"></div>
@@ -284,13 +197,6 @@
     </button>
   </div>
 
-  <!-- ============ OK 手势：中央随机文案 ============ -->
-  <div class="wish-quote" id="wish-quote" aria-live="polite">
-    <div class="wish-quote__ornament"><span></span><i>✦</i><span></span></div>
-    <p class="wish-quote__text" id="wish-quote-text"></p>
-    <div class="wish-quote__en" id="wish-quote-en"></div>
-  </div>
-
   <!-- ============ Toast ============ -->
   <div class="toast" id="toast"><span class="toast__star" id="toast-star">✦</span><span id="toast-text"></span></div>
 
@@ -300,16 +206,16 @@
     <div class="welcome-card__eyebrow">✦ 欢迎来到这棵树</div>
     <h2>几秒钟，学会点亮它</h2>
     <div class="welcome-card__grid">
-      <div class="welcome-card__item"><b>✊ 握拳</b><span>粒子聚成树</span></div>
-      <div class="welcome-card__item"><b>🖐️ 张开</b><span>散开 · 缩放</span></div>
-      <div class="welcome-card__item"><b>🔄 旋掌</b><span>转动圣诞树</span></div>
-      <div class="welcome-card__item"><b>👌 OK</b><span>心愿文案</span></div>
+      <div class="welcome-card__item"><b>拖拽</b><span>环绕这棵树</span></div>
+      <div class="welcome-card__item"><b>滚轮</b><span>拉近 / 拉远</span></div>
+      <div class="welcome-card__item"><b>回忆</b><span>照片挂上树</span></div>
+      <div class="welcome-card__item"><b>题字</b><span>写一句只给她的话</span></div>
     </div>
     <div class="welcome-card__tip">
       <span class="welcome-card__tip-icon">◉</span>
-      <div><b>想安静看树？</b>点右上角「净屏观赏」，所有提示都会隐去，只留星光、照片与心愿。再点一次或按 P 返回。</div>
+      <div><b>想安静看树？</b>点右上角「净屏观赏」，所有提示都会隐去，只留星光与照片。再点一次或按 P 返回。</div>
     </div>
-    <div class="welcome-card__foot">照片丢进项目根目录就会自动上树 · 摄像头画面只在本机处理</div>
+    <div class="welcome-card__foot">照片可以拖进来，也可以丢进项目根目录自动上树 · 全部在你自己的浏览器里</div>
   </aside>
 
   <!-- ============ 净屏观赏：退出按钮（仅净屏态显示） ============ -->
@@ -333,34 +239,24 @@
         <span class="intro__zh">圣诞快乐</span>
         <span class="intro__en">A Christmas Wish</span>
       </h1>
-      <p class="intro__lead">用双手，把散落的光聚成一棵树。<br>把我们的回忆，一颗一颗挂上去。</p>
+      <p class="intro__lead">散落在虚空里的光，会聚成一棵树。<br>把我们的回忆，一颗一颗挂上去。</p>
 
       <div class="intro__actions">
-        <button class="btn btn--primary" id="start-camera">
+        <button class="btn btn--primary" id="start-demo">
           <span class="btn__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10l6-3v10l-6-3z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/><circle cx="12" cy="22" r="1"/></svg>
           </span>
-          <span class="btn__copy"><b id="start-camera-label">开启摄像头</b><small>用手势点亮这棵树</small></span>
+          <span class="btn__copy"><b>点亮这棵树</b><small>拖拽旋转 · 滚轮缩放 · 挂上照片</small></span>
           <span class="btn__arrow">→</span>
         </button>
-        <button class="btn btn--ghost" id="start-demo">无摄像头漫游</button>
       </div>
-
-      <div class="load-status" id="load-status"><i></i><span id="load-status-text">正在准备手势识别…</span></div>
-
-      <ul class="intro__legend">
-        <li><span class="legend-dot"></span>握拳 · 聚合成树</li>
-        <li><span class="legend-dot"></span>张开 · 散开缩放</li>
-        <li><span class="legend-dot"></span>旋掌 · 顺逆时针转动</li>
-        <li><span class="legend-dot"></span>OK 手势 · 星光四散，浮现心愿</li>
-      </ul>
 
       <div class="intro__guide">
         <span class="intro__guide-tag"> newcomers · 第一次来</span>
-        <p>进去后，右上角 <b>◉ 净屏观赏</b> 可一键收起所有提示，只留星光与照片；<b>回忆</b> 上传照片，<b>训练师</b> 可教它认得你的手势。</p>
+        <p>进去后，右上角 <b>◉ 净屏观赏</b> 可一键收起所有提示，只留星光与照片；<b>回忆</b> 上传照片挂到树上，左侧 <b>To:</b> 题字可点 ✎ 修改。</p>
       </div>
 
-      <div class="privacy"><span>✦</span>左侧 <b style="color:var(--gold-bright);font-weight:400">To:</b> 题字可点右上角 ✎ 修改 · 摄像头画面仅在本机处理</div>
+      <div class="privacy"><span>✦</span>鼠标拖拽可环绕这棵树 · 滚轮缩放 · 照片只存在你自己的浏览器里</div>
     </div>
 
     <div class="intro__coordinates">

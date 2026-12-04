@@ -574,14 +574,17 @@ export function bootScene() {
   scene.fog = new THREE.FogExp2(0x030a10, 0.006);
 
   camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
-  camera.position.set(0, 1.2, 19);
+  // 竖屏把相机拉远，保证整棵树进画面
+  const _aspect = window.innerWidth / window.innerHeight;
+  const _startDist = _aspect < 0.75 ? 30 : (_aspect < 1.05 ? 24 : 19);
+  camera.position.set(0, 1.2, _startDist);
 
   controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.enablePan = false;
   controls.minDistance = 8;
-  controls.maxDistance = 34;
+  controls.maxDistance = 40;
   controls.maxPolarAngle = Math.PI * 0.88;
   controls.target.set(0, 0.4, 0);
 

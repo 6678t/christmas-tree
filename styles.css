@@ -3073,3 +3073,32 @@ textarea:focus {
 @media (max-width: 720px) {
   .welcome-card { right: 12px; left: 12px; bottom: 108px; width: auto; }
 }
+
+
+/* ============================================================
+   无手势版本补充：窄屏排版微调
+   ============================================================ */
+@media (max-width: 720px) {
+  /* 题字牌移到左下角（树身中部太亮，压着看不清） */
+  #dedication {
+    top: auto;
+    bottom: 92px;
+    left: 14px;
+    transform: none;
+    animation: none;
+  }
+  .dedication {
+    max-width: 52vw;
+    padding: 13px 15px 11px;
+  }
+  .dedication__name {
+    font-size: clamp(17px, 4.8vw, 24px);
+  }
+  .dedication__foot {
+    font-size: 9px;
+    letter-spacing: 0.20em;
+  }
+  .welcome-card {
+    max-width: calc(100vw - 22px);
+  }
+}
