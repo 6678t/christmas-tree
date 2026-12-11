@@ -29,7 +29,6 @@ const nowT = () => (clock ? clock.getElapsedTime() - timeOffset : 0);
 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
 const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
-const _v = new THREE.Vector3();
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -479,28 +478,9 @@ export function removePhoto(id) {
   }
   bus.emit("photo:removed", id);
 }
-export function getScreenPhotos() {
-  if (!booted) return [];
-  treeRoot.updateMatrixWorld(true);
-  const W = window.innerWidth, H = window.innerHeight;
-  return photoObjects.map(o => {
-    _v.copy(o.group.position); treeRoot.localToWorld(_v);
-    const ndc = _v.clone().project(camera);
-    return {
-      id: o.id,
-      x: (ndc.x * 0.5 + 0.5) * W, y: (-ndc.y * 0.5 + 0.5) * H,
-      nx: ndc.x * 0.5 + 0.5, ny: -ndc.y * 0.5 + 0.5,
-      visible: ndc.z < 1,
-    };
-  }).filter(p => p.visible);
-}
 export function highlightPhoto(id, on) {
   const o = photoObjects.find(x => x.id === id);
   if (o) o.highlightTarget = on ? 1 : 0;
-}
-export function pulsePhoto(id) {
-  const o = photoObjects.find(x => x.id === id);
-  if (o) o.highlightTarget = 1;
 }
 
 /* ============================================================
@@ -626,7 +606,11 @@ function animate() {
   heartGroup.rotation.z = Math.sin(time * 0.5) * 0.06;
 
   updatePhotos(time, fadeCur);
-  controls.update();
+  // 入场推镜期间机位由脚本控制：OrbitControls.update() 会无条件把半径夹到
+  // [minDistance, maxDistance]，起步距离（桌面 44.65 / 竖屏 70.5）会被钉在 40。
+  // 这里先手动对准目标，等入场结束再交还控制器，避免起步一两秒镜头不动。
+  if (entered) controls.update();
+  else camera.lookAt(controls.target);
   renderer.render(scene, camera);
 }
 

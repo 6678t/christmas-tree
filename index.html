@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261205a";
+  var BUILD = "20261211d";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -24,7 +24,7 @@
     .catch(function () {});
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261205a">
+<link rel="stylesheet" href="./styles.css?v=20261211d">
 
 <!-- Three.js 模块映射：全部指向本地 vendor，彻底摆脱 CDN，离线可用 -->
 <script type="importmap">
@@ -44,7 +44,6 @@
 
   <!-- ============ 3D 场景 / 特效层 ============ -->
   <canvas id="scene-canvas"></canvas>
-  <canvas id="trail-canvas"></canvas>
   <div class="grain"></div>
   <div class="vignette"></div>
 
@@ -99,7 +98,7 @@
     <div class="dedication__row">
       <span class="dedication__to">To</span>
       <span class="dedication__colon">:</span>
-      <span class="dedication__name" id="dedication-name">韩雅轩圣诞快乐</span>
+      <span class="dedication__name" id="dedication-name">余心洁圣诞快乐</span>
     </div>
     <div class="dedication__line"><span></span><i>✦</i><span></span></div>
     <div class="dedication__foot" id="dedication-foot">Merry Christmas · 2026</div>
@@ -131,7 +130,7 @@
           </svg>
         </div>
         <b>把照片放上这棵树</b>
-        <span>点击选择 · 或将图片拖到这里（可多选）</span>
+        <span>点击选择 · 或将图片拖到这里（可多选，会自动保存）</span>
         <input type="file" id="memory-file" accept="image/*" multiple hidden>
       </div>
 
@@ -291,6 +290,16 @@
 <div class="enter-veil" id="enter-veil" aria-hidden="true"></div>
 <div class="enter-flash" id="enter-flash" aria-hidden="true"></div>
 
-<script type="module" src="./app.js?v=20261205a"></script>
+<script>
+/* 双击 index.html 时：HTML/CSS 能显示，但 ES Module 会被浏览器拦掉，所有按钮都点不动。
+   这里直接给出明确提示，避免误以为「页面坏了」。 */
+if (location.protocol === "file:") {
+  var warn = document.createElement("div");
+  warn.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:14px 20px;background:#1b1206;color:#ffe6b0;font:14px/1.7 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border-top:1px solid #d9b370;text-align:center";
+  warn.innerHTML = "这个页面不能双击打开：请双击项目里的 <b>start.bat</b>（会自动打开浏览器），或在项目目录运行 <b>node server.js</b> 后访问 <b>http://127.0.0.1:5173</b>";
+  document.body.appendChild(warn);
+}
+</script>
+<script type="module" src="./app.js?v=20261211d"></script>
 </body>
 </html>

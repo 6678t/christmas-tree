@@ -88,15 +88,6 @@ svg {
   touch-action: none;
 }
 
-#trail-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  pointer-events: none;
-}
-
 .grain {
   position: absolute;
   inset: -40%;
@@ -2900,7 +2891,6 @@ textarea:focus {
 #experience.is-cinema .gesture-dock,
 #experience.is-cinema .camera-panel,
 #experience.is-cinema .trainer,
-#experience.is-cinema .toast,
 #experience.is-cinema .dedication__edit {
   opacity: 0 !important;
   pointer-events: none !important;

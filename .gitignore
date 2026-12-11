@@ -17,8 +17,7 @@
 /*.avif
 /*.heic
 
-# 例外：README 封面图（唯一允许提交的根目录图片）
-!/preview.png
+# 注：docs/ 下的预览图不受上面的根目录规则影响，可正常提交
 
 # ===== 依赖目录（本项目已把依赖本地化到 vendor/，无需 node_modules） =====
 node_modules/
