@@ -2,8 +2,8 @@
 // main.js — Three.js 螺旋发光粒子圣诞树
 // 纯发光点粒子 + 自定义 shader（位置插值在 GPU 完成，极致丝滑）
 // ============================================================
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import * as THREE from "./vendor/three/three.module.js";
+import { OrbitControls } from "./vendor/three/OrbitControls.js";
 import { gesture, photos, bus, nextPhotoId } from "./store.js";
 
 console.log("✅ main.js loaded (螺旋发光粒子版)");

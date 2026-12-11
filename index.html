@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261211d";
+  var BUILD = "20261211e";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -24,18 +24,9 @@
     .catch(function () {});
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261211d">
+<link rel="stylesheet" href="./styles.css?v=20261211e">
 
-<!-- Three.js 模块映射：全部指向本地 vendor，彻底摆脱 CDN，离线可用 -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three/three.module.js",
-    "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js",
-    "three/addons/environments/RoomEnvironment.js": "./vendor/three/RoomEnvironment.js"
-  }
-}
-</script>
+<!-- Three.js 全部走相对路径导入（不再依赖 import map，老一点的手机浏览器也能加载） -->
 </head>
 <body>
 <noscript><div class="noscript">请开启 JavaScript 以点亮这棵树。</div></noscript>
@@ -300,6 +291,16 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script type="module" src="./app.js?v=20261211d"></script>
+<script>
+/* 6 秒后 app.js 还没跑起来：多半是浏览器太旧（不支持 ES Module） */
+setTimeout(function () {
+  if (window.__xmasAppReady || location.protocol === "file:") return;
+  var tip = document.createElement("div");
+  tip.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:14px 20px;background:#1b1206;color:#ffe6b0;font:14px/1.7 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border-top:1px solid #d9b370;text-align:center";
+  tip.innerHTML = "页面脚本没能加载：你的浏览器版本可能太旧。请升级系统 / 浏览器，或用 <b>Chrome / Safari 最新版</b> 重新打开。";
+  document.body.appendChild(tip);
+}, 6000);
+</script>
+<script type="module" src="./app.js?v=20261211e"></script>
 </body>
 </html>

@@ -572,6 +572,14 @@ function dismissWelcome() {
 if (els.welcomeClose) els.welcomeClose.addEventListener("click", dismissWelcome);
 
 function enterExperience() {
+  try {
+    bootScene();
+  } catch (e) {
+    console.error("场景启动失败", e);
+    showToast("这台设备的浏览器无法启动 3D（WebGL 不可用），请换用 Chrome / Safari 最新版", 6000);
+    return;
+  }
+
   hideIntro();
 
   // 黑场幕：进场瞬间压黑，避免开场页与 3D 场景硬切
@@ -583,8 +591,6 @@ function enterExperience() {
     veil.style.opacity = "1";
     void veil.offsetWidth;      // 立刻提交这一帧，否则浏览器会把 1→0 合成一步、黑场幕根本不出现
   }
-
-  bootScene();
 
   if (veil) {
     requestAnimationFrame(() => {
@@ -656,4 +662,5 @@ document.addEventListener("keydown", (e) => {
   else if (learnConfig.previewMode) exitCinema();
 });
 
+window.__xmasAppReady = true;   // 供 index.html 判断脚本是否真的跑起来了
 console.log("✅ 全部交互已绑定");
