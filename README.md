@@ -83,6 +83,8 @@ git push
 
 3. 等 Pages 重建（约 30 秒），线上所有人打开都能看到
 
+> 懒人版：照片传好后直接**双击 `publish.bat`**，它等价于 `git add photos photos.json && git commit && git push`。
+
 也可以不经过页面：手动把图片放进 `photos/`，在 `photos.json` 里加一条 `{ "url": "./photos/2026-spring.jpg", "name": "那年春天" }`，再 push。
 
 > 纯静态（Pages）上访客自己上传的照片仍然只存在**他自己的浏览器**里，换设备就没了——没有后端时的硬限制。
