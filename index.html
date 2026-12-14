@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261214f";
+  var BUILD = "20261214g";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -69,10 +69,10 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261214f">
+<link rel="stylesheet" href="./styles.css?v=20261214g">
 <!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
-<link rel="modulepreload" href="./app.js?v=20261214f">
-<link rel="modulepreload" href="./main.js?v=20261214e">
+<link rel="modulepreload" href="./app.js?v=20261214g">
+<link rel="modulepreload" href="./main.js?v=20261214g">
 <link rel="modulepreload" href="./vendor/three/three.module.js">
 
 <!-- Three.js 全部走相对路径导入（不再依赖 import map，老一点的手机浏览器也能加载） -->
@@ -81,6 +81,17 @@
 <noscript><div class="noscript">请开启 JavaScript 以点亮这棵树。</div></noscript>
 
 <main id="experience">
+
+  <!-- ============ 极光夜空 / 雪山 ============ -->
+  <div class="sky" aria-hidden="true">
+    <div class="sky__aurora sky__aurora--a"></div>
+    <div class="sky__aurora sky__aurora--b"></div>
+    <div class="sky__aurora sky__aurora--c"></div>
+    <svg class="sky__mountains" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path d="M0,250 L90,200 L180,240 L280,180 L380,235 L500,190 L620,250 L740,205 L860,245 L980,195 L1100,240 L1220,205 L1330,245 L1440,210 L1440,320 L0,320 Z" fill="#040a10"/>
+      <path d="M0,285 L120,255 L240,290 L360,250 L480,295 L600,262 L720,300 L840,268 L960,300 L1080,270 L1200,298 L1320,272 L1440,296 L1440,320 L0,320 Z" fill="#02060a"/>
+    </svg>
+  </div>
 
   <!-- ============ 3D 场景 / 特效层 ============ -->
   <canvas id="scene-canvas"></canvas>
@@ -138,6 +149,15 @@
       </button>
     </nav>
   </header>
+
+  <!-- ============ 入场：代码窗口逐字打字 ============ -->
+  <aside class="code-panel" id="code-panel" aria-hidden="true">
+    <div class="code-panel__bar">
+      <i class="code-dot code-dot--r"></i><i class="code-dot code-dot--y"></i><i class="code-dot code-dot--g"></i>
+      <em>main.js</em>
+    </div>
+    <div class="code-panel__body" id="code-body"></div>
+  </aside>
 
   <!-- ============ 左侧题字牌（To: xxx） ============ -->
   <div class="dedication" id="dedication">
@@ -349,6 +369,6 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script type="module" src="./app.js?v=20261214f"></script>
+<script type="module" src="./app.js?v=20261214g"></script>
 </body>
 </html>

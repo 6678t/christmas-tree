@@ -3174,3 +3174,133 @@ textarea:focus {
 #music-btn.is-muted .icon-music-off { display: block; }
 #music-btn .icon-music-on,
 #music-btn .icon-music-off { width: 15px; height: 15px; }
+
+/* ============================================================
+   极光夜空 / 雪山（2026-12-14）
+   ============================================================ */
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #02060c 0%, #04101c 38%, #071a1c 66%, #03070a 100%);
+}
+.sky__aurora {
+  position: absolute;
+  left: -20%;
+  top: -12%;
+  width: 140%;
+  height: 58%;
+  filter: blur(30px);
+  mix-blend-mode: screen;
+  opacity: 1;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.sky__aurora--a {
+  background: radial-gradient(60% 100% at 30% 20%, rgba(70, 255, 190, 0.30), transparent 70%);
+  animation: auroraA 17s ease-in-out infinite alternate;
+}
+.sky__aurora--b {
+  background: radial-gradient(55% 100% at 68% 12%, rgba(120, 220, 255, 0.22), transparent 70%);
+  height: 50%;
+  animation: auroraB 22s ease-in-out infinite alternate;
+}
+.sky__aurora--c {
+  background: radial-gradient(45% 90% at 50% 8%, rgba(180, 140, 255, 0.16), transparent 70%);
+  height: 44%;
+  animation: auroraC 27s ease-in-out infinite alternate;
+}
+@keyframes auroraA {
+  0%   { transform: translate3d(-4%, 0, 0) scaleY(1)    skewX(-6deg); }
+  100% { transform: translate3d(6%, 2%, 0)  scaleY(1.25) skewX(6deg); }
+}
+@keyframes auroraB {
+  0%   { transform: translate3d(5%, 1%, 0)  scaleY(1.1)  skewX(4deg); }
+  100% { transform: translate3d(-6%, 0, 0)  scaleY(1.35) skewX(-8deg); }
+}
+@keyframes auroraC {
+  0%   { transform: translate3d(0, 0, 0)   scaleY(1); }
+  100% { transform: translate3d(3%, 1%, 0) scaleY(1.2); }
+}
+.sky__mountains {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 34%;
+}
+
+/* ============================================================
+   入场：VS Code 风格代码窗口
+   ============================================================ */
+.code-panel {
+  position: absolute;
+  left: 34px;
+  top: 96px;
+  z-index: 14;
+  width: 312px;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 160, 200, 0.18);
+  background: rgba(10, 14, 20, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  pointer-events: none;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+.code-panel.is-visible { opacity: 1; transform: none; }
+.code-panel__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(120, 160, 200, 0.12);
+}
+.code-panel__bar em {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #8ea6c4;
+}
+.code-dot { width: 7px; height: 7px; border-radius: 50%; display: block; }
+.code-dot--r { background: #ff5f57; }
+.code-dot--y { background: #febc2e; }
+.code-dot--g { background: #28c840; }
+.code-panel__body {
+  padding: 9px 12px 12px;
+  font-size: 11px;
+  line-height: 1.72;
+  color: #cfe0f4;
+  max-height: 268px;
+  overflow: hidden;
+}
+.code-line { display: flex; gap: 10px; white-space: pre; }
+.code-ln { width: 18px; text-align: right; color: #4b5d75; flex: 0 0 auto; user-select: none; }
+.code-txt { color: #cfe0f4; }
+.code-line:last-child .code-txt::after {
+  content: "▍";
+  color: #9fd0ff;
+  margin-left: 1px;
+  animation: codeBlink 1s steps(1) infinite;
+}
+@keyframes codeBlink { 50% { opacity: 0; } }
+
+#experience.is-cinema .code-panel,
+.panel-open .code-panel,
+.viewer-open .code-panel { opacity: 0 !important; }
+
+@media (max-width: 720px) {
+  .sky__aurora { filter: blur(22px); height: 52%; }
+  .code-panel { left: 12px; top: 74px; width: 198px; }
+  .code-panel__body { font-size: 8.5px; line-height: 1.6; max-height: 148px; padding: 6px 8px 8px; }
+  .code-ln { width: 12px; }
+  .code-panel__bar em { font-size: 8px; }
+}

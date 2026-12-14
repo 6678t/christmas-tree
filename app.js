@@ -3,7 +3,7 @@
 // 原始项目：https://github.com/Mzying022/christmas-tree (MIT)
 // 本版本移除了 MediaPipe 手势与摄像头相关代码，只保留 3D 场景与界面交互
 // ============================================================
-import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from "./main.js?v=20261214e";
+import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from "./main.js?v=20261214g";
 import { photos, bus } from "./store.js";
 import { loadStoredPhotos, saveStoredPhoto, deleteStoredPhoto } from "./photo-db.js";
 import { startMusic, stopMusic, isPlaying } from "./bgm.js?v=20261214f";
@@ -28,6 +28,8 @@ const els = {
   startDemo: $("start-demo"),
   fullscreen: $("fullscreen-btn"),
   musicBtn: $("music-btn"),
+  codePanel: $("code-panel"),
+  codeBody: $("code-body"),
   memoryBtn: $("memory-btn"),
   memoryPanel: $("memory-panel"),
   memoryScrim: $("panel-scrim"),
@@ -81,6 +83,7 @@ window.addEventListener("keydown", (e) => {
     }
     root.classList.add("is-entering");
     replayEntrance();
+    typeCode();
     showToast("重播入场 ✦", 1600);
   }
   if (e.key === "p" || e.key === "P") {
@@ -566,6 +569,69 @@ els.musicBtn.addEventListener("click", () => {
 updateMusicBtn();
 
 /* ============================================================
+   八·六、入场：代码窗口逐字打字
+   ============================================================ */
+const CODE_LINES = [
+  "// Christmas Tree",
+  "const tree = new Tree();",
+  "tree.build(branches);",
+  "const wind = new Wind(0.2);",
+  "wind.blow(tree.needles);",
+  "silver.grow(tree);",
+  "gold.wrap(tree);",
+  "bloom.light(bulbs);",
+  "merry.hang(ornaments);",
+  "copper.wrap(tree);",
+  "tree.top = star();",
+  "sky.undo(winter);",
+  'dust.write("greeting");',
+];
+let codeTimer = null;
+
+function typeCode() {
+  const body = els.codeBody;
+  if (!body || !els.codePanel) return;
+  clearInterval(codeTimer);
+  body.innerHTML = "";
+  els.codePanel.classList.add("is-visible");
+
+  let li = 0, ci = 0, txt = null;
+  const newLine = () => {
+    const row = document.createElement("div");
+    row.className = "code-line";
+    const ln = document.createElement("span");
+    ln.className = "code-ln";
+    ln.textContent = String(li + 1);
+    txt = document.createElement("span");
+    txt.className = "code-txt";
+    row.appendChild(ln);
+    row.appendChild(txt);
+    body.appendChild(row);
+  };
+  newLine();
+
+  codeTimer = setInterval(() => {
+    if (li >= CODE_LINES.length) {
+      clearInterval(codeTimer);
+      // 手机上代码窗口会挡住树，打完字后自动收起
+      if (window.innerWidth <= 720) {
+        setTimeout(() => els.codePanel.classList.remove("is-visible"), 1800);
+      }
+      return;
+    }
+    const line = CODE_LINES[li];
+    if (ci < line.length) {
+      ci++;
+      txt.textContent = line.slice(0, ci);
+    } else {
+      li++;
+      ci = 0;
+      if (li < CODE_LINES.length) newLine();
+    }
+  }, 10);
+}
+
+/* ============================================================
    九、开场 / 全屏
    ============================================================ */
 function hideIntro() { els.intro.classList.add("is-leaving"); }
@@ -629,7 +695,7 @@ function showWelcomeOnce() {
     // 14 秒后自动收起（用户仍可随时手动关）；看过一次就不再打扰
     welcomeTimer = setTimeout(dismissWelcome, 14000);
   };
-  setTimeout(reveal, 5200);   // 等入场特效（约 4.6s）走完再出现，不挡镜头
+  setTimeout(reveal, 9000);   // 等入场 + 流星走完再出现，不挡镜头
 }
 function dismissWelcome() {
   if (welcomeTimer) { clearTimeout(welcomeTimer); welcomeTimer = null; }
@@ -649,6 +715,7 @@ function enterExperience() {
   }
 
   hideIntro();
+  typeCode();
 
   // 黑场幕：进场瞬间压黑，避免开场页与 3D 场景硬切
   root.classList.add("is-entering");      // 入场期间先让界面让位
@@ -698,6 +765,7 @@ els.startDemo.addEventListener("click", () => {
 // 净屏观赏：顶栏按钮 + 右上角退出按钮（看得见的入口，不必记快捷键）
 function enterCinema() {
   dismissWelcome();           // 主动进净屏即视为已了解引导，收起并记住
+  els.codePanel.classList.remove("is-visible");
   setPreviewMode(true);
   showToast("净屏观赏 · 点右上「退出观赏」返回", 2400);
 }
