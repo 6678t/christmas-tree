@@ -424,7 +424,8 @@ const ENTRANCES = [
 
 function createPhotoObject(rec) {
   const glowTex = radialTexture("rgba(255,240,220,0.9)", "rgba(255,200,150,0.35)", "rgba(255,170,110,0)");
-  const tex = frameTexture(rec.src, rec.caption);
+  // 优先用缩略图（小、加载快），点开大图时才用原图
+  const tex = frameTexture(rec.thumb || rec.src, rec.caption);
   const group = new THREE.Group();
   const plane = new THREE.Mesh(
     new THREE.PlaneGeometry(0.82, 1.02),
@@ -457,8 +458,8 @@ function createPhotoObject(rec) {
   return obj;
 }
 
-export function addPhoto(src, caption) {
-  const rec = { id: nextPhotoId(), src, caption: caption || "圣诞回忆" };
+export function addPhoto(src, caption, thumb) {
+  const rec = { id: nextPhotoId(), src, thumb: thumb || "", caption: caption || "圣诞回忆" };
   photos.push(rec);
   if (booted) createPhotoObject(rec);
   bus.emit("photo:added", rec);

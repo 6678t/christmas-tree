@@ -300,8 +300,10 @@ function renderMemory() {
     card.tabIndex = 0;
 
     const img = document.createElement("img");
-    img.src = rec.src;
+    img.src = rec.thumb || rec.src;
     img.alt = rec.caption;
+    img.loading = "lazy";
+    img.decoding = "async";
     card.appendChild(img);
 
     const idx = document.createElement("span");
@@ -371,17 +373,54 @@ async function probeServer() {
   return serverMode;
 }
 
-/** 上传到本地服务器：文件落到 photos/，并登记进 photos.json */
+/** 把图片缩放到最长边 max 像素，输出 JPEG Blob */
+function downscalePhoto(file, max, quality) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const iw = img.naturalWidth || 1;
+      const ih = img.naturalHeight || 1;
+      const scale = Math.min(1, max / Math.max(iw, ih));
+      const w = Math.max(1, Math.round(iw * scale));
+      const h = Math.max(1, Math.round(ih * scale));
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      c.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("编码失败"))), "image/jpeg", quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("图片无法解码")); };
+    img.src = url;
+  });
+}
+
+/** 上传到本地服务器：主图缩到 1600px、缩略图 480px，都写进 photos/ */
 async function uploadToServer(file, caption) {
   try {
+    const main = await downscalePhoto(file, 1600, 0.85);
+    const thumb = await downscalePhoto(file, 480, 0.78);
+
     const res = await fetch(`./api/upload?name=${encodeURIComponent(file.name)}`, {
       method: "POST",
-      headers: { "Content-Type": file.type || "application/octet-stream" },
-      body: file,
+      headers: { "Content-Type": "image/jpeg" },
+      body: main,
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
-    addPhoto(data.url, caption || data.name);
+
+    let thumbUrl = "";
+    try {
+      const tr = await fetch(`./api/upload?thumbOf=${encodeURIComponent(data.file)}`, {
+        method: "POST",
+        headers: { "Content-Type": "image/jpeg" },
+        body: thumb,
+      });
+      if (tr.ok) thumbUrl = (await tr.json()).url || "";
+    } catch (e) { /* 缩略图失败不影响主图 */ }
+
+    addPhoto(data.url, caption || data.name, thumbUrl);
     showToast("已存进项目：其他人打开也能看到 ✦", 2800);
   } catch (e) {
     console.warn("存到服务器失败，改为存本机", e);
@@ -539,7 +578,7 @@ async function loadLocalPhotos() {
     for (const item of list) {
       if (!item.url || existing.has(item.url)) continue;
       const caption = item.name || `回忆 ${String(added + 1).padStart(2, "0")}`;
-      addPhoto(item.url, caption);
+      addPhoto(item.url, caption, item.thumb);
       existing.add(item.url);
       added++;
     }

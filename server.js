@@ -48,6 +48,7 @@ function scanRootPhotos() {
     let names = [];
     try { names = fs.readdirSync(dir); } catch (e) { continue; }
     for (const name of names) {
+      if (/\.thumb\.jpg$/i.test(name)) continue;   // 缩略图不作为独立照片
       const ext = path.extname(name).toLowerCase();
       if (!IMAGE_EXT.has(ext)) continue;
       const abs = path.join(dir, name);
@@ -57,9 +58,16 @@ function scanRootPhotos() {
         const base = name.replace(/\.[^.]+$/, "");
         // 哈希风格的长文件名不适合做相框标题，换成简短 label
         const title = /^[0-9a-f]{16,}$/i.test(base) ? "" : base;
+        // 有缩略图就一起返回，前端优先用小的
+        let thumb = "";
+        try {
+          const thumbName = base + ".thumb.jpg";
+          if (fs.statSync(path.join(dir, thumbName)).isFile()) thumb = prefix + encodeURIComponent(thumbName);
+        } catch (e) { /* 没有缩略图 */ }
         out.push({
           name: title,
           url: prefix + encodeURIComponent(name),   // 中文文件名安全编码
+          thumb,
           mtime: st.mtimeMs,
         });
       } catch (e) { /* 跳过无法读取的文件 */ }
@@ -103,6 +111,14 @@ function handleUpload(req, res, query) {
     return;
   }
 
+  // thumbOf=<主文件名>：这是给该照片补一张缩略图，不新建照片条目
+  const thumbOf = String(query.get("thumbOf") || "");
+  if (thumbOf && type !== "image/jpeg") {
+    res.writeHead(415, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("415 缩略图必须是 JPEG");
+    return;
+  }
+
   const chunks = [];
   let size = 0;
   let tooBig = false;
@@ -126,6 +142,7 @@ function handleUpload(req, res, query) {
       res.end("400 空文件");
       return;
     }
+    if (thumbOf) { saveThumb(res, buf, thumbOf); return; }
     try { fs.mkdirSync(PHOTO_DIR, { recursive: true }); } catch (e) { /* 已存在 */ }
 
     const base = safeBaseName(query.get("name"));
@@ -153,6 +170,40 @@ function handleUpload(req, res, query) {
   req.on("error", () => { /* 客户端断开，忽略 */ });
 }
 
+/** 保存某张照片的缩略图（<主文件名>.thumb.jpg），并登记到清单 */
+function saveThumb(res, buf, mainFile) {
+  const ext = path.extname(mainFile).toLowerCase();
+  if (!mainFile || mainFile !== path.basename(mainFile) || mainFile.startsWith(".") || !IMAGE_EXT.has(ext)) {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("400 主文件名不合法");
+    return;
+  }
+  if (!fs.existsSync(path.join(PHOTO_DIR, mainFile))) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("404 主文件不存在");
+    return;
+  }
+  const thumbName = mainFile.replace(/\.[^.]+$/, "") + ".thumb.jpg";
+  try {
+    fs.writeFileSync(path.join(PHOTO_DIR, thumbName), buf);
+  } catch (e) {
+    console.error("保存缩略图失败", e);
+    res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("500 保存失败");
+    return;
+  }
+  const manifest = readManifest();
+  const mainUrl = "./photos/" + encodeURIComponent(mainFile);
+  const entry = manifest.photos.find((p) => p && (p.url === mainUrl || p.url === "/photos/" + encodeURIComponent(mainFile)));
+  if (entry) {
+    entry.thumb = "./photos/" + encodeURIComponent(thumbName);
+    writeManifest(manifest);
+  }
+  console.log(`🖼️  缩略图 ${thumbName}（${Math.round(buf.length / 1024)} KB）`);
+  res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(JSON.stringify({ url: "/photos/" + encodeURIComponent(thumbName), file: thumbName }));
+}
+
 /** 删除 photos/ 里的照片，并同步 photos.json */
 function handlePhotoDelete(res, query) {
   const file = String(query.get("file") || "");
@@ -169,6 +220,8 @@ function handlePhotoDelete(res, query) {
     res.end("404 文件不存在");
     return;
   }
+  // 连缩略图一起删
+  try { fs.unlinkSync(path.join(PHOTO_DIR, file.replace(/\.[^.]+$/, "") + ".thumb.jpg")); } catch (e) { /* 没有 */ }
   const manifest = readManifest();
   const encoded = encodeURIComponent(file);
   manifest.photos = manifest.photos.filter((p) => p && p.url !== "./photos/" + encoded && p.url !== "/photos/" + encoded);

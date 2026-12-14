@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261211e";
+  var BUILD = "20261214a";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -24,7 +24,7 @@
     .catch(function () {});
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261211e">
+<link rel="stylesheet" href="./styles.css?v=20261214a">
 
 <!-- Three.js 全部走相对路径导入（不再依赖 import map，老一点的手机浏览器也能加载） -->
 </head>
@@ -301,6 +301,6 @@ setTimeout(function () {
   document.body.appendChild(tip);
 }, 6000);
 </script>
-<script type="module" src="./app.js?v=20261211e"></script>
+<script type="module" src="./app.js?v=20261214a"></script>
 </body>
 </html>
