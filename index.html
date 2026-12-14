@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261214a";
+  var BUILD = "20261214c";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -24,7 +24,55 @@
     .catch(function () {});
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261214a">
+<script>
+/* 加载提示 + 点击保护：放在样式表之前，慢网络下也能尽早生效 */
+(function () {
+  if (location.protocol === "file:") return;
+  var tip = null;
+  function showTip(html) {
+    if (!document.body) return;
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:14px 20px;background:#1b1206;color:#ffe6b0;font:14px/1.7 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border-top:1px solid #d9b370;text-align:center";
+      document.body.appendChild(tip);
+    }
+    tip.innerHTML = html;
+  }
+  function toast(text) {
+    if (!document.body) return;
+    var m = document.createElement("div");
+    m.textContent = text;
+    m.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100000;padding:12px 18px;border-radius:12px;background:rgba(20,14,6,.92);color:#ffe6b0;font:15px/1.6 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border:1px solid #d9b370";
+    document.body.appendChild(m);
+    setTimeout(function () { m.remove(); }, 1800);
+  }
+  var waited = 0;
+  var timer = setInterval(function () {
+    if (window.__xmasAppReady) {
+      if (tip) { tip.remove(); tip = null; }
+      clearInterval(timer);
+      return;
+    }
+    waited += 2;
+    if (waited === 6) showTip("页面脚本还在加载…首次打开要下载 3D 引擎，慢网络下可能要十几秒，请稍候。");
+    if (waited === 30) showTip("页面脚本一直没加载出来：浏览器版本可能太旧，请升级系统 / 浏览器，或用 <b>Chrome / Safari 最新版</b> 重新打开。");
+  }, 2000);
+  // 脚本没就绪时点「点亮这棵树」：给提示，避免「点了没反应」
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var btn = t && t.closest ? t.closest("#start-demo") : null;
+    if (!btn || window.__xmasAppReady) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toast("还在加载 3D 场景，请等几秒再点 ✦");
+  }, true);
+})();
+</script>
+<link rel="stylesheet" href="./styles.css?v=20261214c">
+<!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
+<link rel="modulepreload" href="./app.js?v=20261214c">
+<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./vendor/three/three.module.js">
 
 <!-- Three.js 全部走相对路径导入（不再依赖 import map，老一点的手机浏览器也能加载） -->
 </head>
@@ -291,16 +339,6 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script>
-/* 6 秒后 app.js 还没跑起来：多半是浏览器太旧（不支持 ES Module） */
-setTimeout(function () {
-  if (window.__xmasAppReady || location.protocol === "file:") return;
-  var tip = document.createElement("div");
-  tip.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:14px 20px;background:#1b1206;color:#ffe6b0;font:14px/1.7 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border-top:1px solid #d9b370;text-align:center";
-  tip.innerHTML = "页面脚本没能加载：你的浏览器版本可能太旧。请升级系统 / 浏览器，或用 <b>Chrome / Safari 最新版</b> 重新打开。";
-  document.body.appendChild(tip);
-}, 6000);
-</script>
-<script type="module" src="./app.js?v=20261214a"></script>
+<script type="module" src="./app.js?v=20261214c"></script>
 </body>
 </html>
