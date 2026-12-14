@@ -52,6 +52,30 @@ function radialTexture(inner = "rgba(255,255,255,0.95)", mid = "rgba(180,220,255
   return t;
 }
 
+/** 流星拖尾贴图：右端亮、左端透明，上下边缘柔化 */
+function streakTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 32;
+  const ctx = c.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 256, 0);
+  g.addColorStop(0, "rgba(255,255,255,0)");
+  g.addColorStop(0.45, "rgba(190,220,255,0.18)");
+  g.addColorStop(0.85, "rgba(235,246,255,0.85)");
+  g.addColorStop(1, "rgba(255,255,255,1)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 32);
+  const v = ctx.createLinearGradient(0, 0, 0, 32);
+  v.addColorStop(0, "rgba(0,0,0,0)");
+  v.addColorStop(0.5, "rgba(0,0,0,1)");
+  v.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 256, 32);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** 带相框 + 标题的照片贴图；图片异步加载完成后刷新 */
 function frameTexture(image, caption) {
   const c = document.createElement("canvas");
@@ -407,6 +431,83 @@ function buildStars() {
 }
 
 /* ============================================================
+   三·五、入场流星雨（点「点亮这棵树」后出现）
+   ============================================================ */
+const METEOR_COUNT = 26;
+const METEOR_END = 4.4;          // 流星雨持续到入场结束之后一点
+let meteorGroup = null;
+const meteors = [];
+
+function buildMeteors() {
+  meteorGroup = new THREE.Group();
+  meteorGroup.renderOrder = 4;
+
+  const streak = streakTexture();
+  const headTex = radialTexture("rgba(255,255,255,1)", "rgba(200,225,255,0.55)", "rgba(140,180,255,0)");
+
+  for (let i = 0; i < METEOR_COUNT; i++) {
+    const color = i % 5 === 0 ? 0xffe2b8 : 0xd9ecff;
+    const bright = i % 6 === 0 ? 1.35 : 1;   // 少量更亮更长的「大流星」
+    const tail = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: streak, color, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+    }));
+    const head = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: headTex, color, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
+    }));
+    tail.visible = false;
+    head.visible = false;
+    tail.renderOrder = 4;
+    head.renderOrder = 4;
+    meteorGroup.add(tail, head);
+
+    meteors.push({
+      tail, head, bright,
+      start: new THREE.Vector3(rand(-18, 18), rand(8, 18), rand(-16, -3)),
+      dir: new THREE.Vector3(rand(-1.3, -0.65), rand(-0.9, -0.4), rand(-0.2, 0.2)).normalize(),
+      speed: rand(15, 27),
+      delay: rand(0.4, 3.9),
+      life: rand(0.6, 1.15),
+    });
+  }
+  scene.add(meteorGroup);
+}
+
+function updateMeteors(time) {
+  if (!meteorGroup) return;
+  if (time > METEOR_END + 1.4) { meteorGroup.visible = false; return; }
+  meteorGroup.visible = true;
+
+  for (const m of meteors) {
+    const t = (time - m.delay) / m.life;
+    if (t < 0 || t > 1) { m.tail.visible = false; m.head.visible = false; continue; }
+
+    const traveled = m.speed * (time - m.delay);
+    const x = m.start.x + m.dir.x * traveled;
+    const y = m.start.y + m.dir.y * traveled;
+    const z = m.start.z + m.dir.z * traveled;
+
+    // 快速淡入、缓慢淡出
+    const fade = Math.min(1, t / 0.12) * Math.min(1, (1 - t) / 0.4);
+    const b = m.bright || 1;
+    const op = Math.min(1, 0.95 * fade * b);
+    const len = Math.max(1.2, m.speed * 0.17 * b);
+
+    m.tail.visible = true;
+    m.head.visible = true;
+    m.tail.position.set(x - m.dir.x * len * 0.5, y - m.dir.y * len * 0.5, z - m.dir.z * len * 0.5);
+    m.tail.scale.set(len, 0.17, 1);
+    m.tail.material.rotation = Math.atan2(m.dir.y, m.dir.x);
+    m.tail.material.opacity = op * 0.85;
+
+    m.head.position.set(x, y, z);
+    m.head.scale.setScalar(0.55 * b);
+    m.head.material.opacity = op;
+  }
+}
+
+/* ============================================================
    四、照片（相框 + 光晕 + 各自出场动效）
    ============================================================ */
 const ENTRANCES = [
@@ -607,6 +708,7 @@ function animate() {
   heartGroup.rotation.z = Math.sin(time * 0.5) * 0.06;
 
   updatePhotos(time, fadeCur);
+  updateMeteors(time);
   // 入场推镜期间机位由脚本控制：OrbitControls.update() 会无条件把半径夹到
   // [minDistance, maxDistance]，起步距离（桌面 44.65 / 竖屏 70.5）会被钉在 40。
   // 这里先手动对准目标，等入场结束再交还控制器，避免起步一两秒镜头不动。
@@ -673,6 +775,7 @@ export function bootScene() {
   scene.add(treeRoot);
 
   buildStars();
+  buildMeteors();
   buildTreeParticles();
   buildGroundRings();
   buildTopHeart();

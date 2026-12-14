@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261214d";
+  var BUILD = "20261214e";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -69,10 +69,10 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261214d">
+<link rel="stylesheet" href="./styles.css?v=20261214e">
 <!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
-<link rel="modulepreload" href="./app.js?v=20261214d">
-<link rel="modulepreload" href="./main.js">
+<link rel="modulepreload" href="./app.js?v=20261214e">
+<link rel="modulepreload" href="./main.js?v=20261214e">
 <link rel="modulepreload" href="./vendor/three/three.module.js">
 
 <!-- Three.js 全部走相对路径导入（不再依赖 import map，老一点的手机浏览器也能加载） -->
@@ -340,6 +340,6 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script type="module" src="./app.js?v=20261214d"></script>
+<script type="module" src="./app.js?v=20261214e"></script>
 </body>
 </html>
