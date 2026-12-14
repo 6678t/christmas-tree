@@ -6,6 +6,7 @@
 import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from "./main.js?v=20261214e";
 import { photos, bus } from "./store.js";
 import { loadStoredPhotos, saveStoredPhoto, deleteStoredPhoto } from "./photo-db.js";
+import { startMusic, stopMusic, isPlaying } from "./bgm.js?v=20261214f";
 
 console.log("✅ app.js loaded");
 
@@ -26,6 +27,7 @@ const els = {
   intro: $("intro"),
   startDemo: $("start-demo"),
   fullscreen: $("fullscreen-btn"),
+  musicBtn: $("music-btn"),
   memoryBtn: $("memory-btn"),
   memoryPanel: $("memory-panel"),
   memoryScrim: $("panel-scrim"),
@@ -537,6 +539,33 @@ els.textAdd.addEventListener("click", () => {
 });
 
 /* ============================================================
+   八·五、背景音乐
+   ============================================================ */
+const MUSIC_KEY = "xmas-music";
+
+function musicEnabled() {
+  try { return localStorage.getItem(MUSIC_KEY) !== "off"; } catch (e) { return true; }
+}
+function setMusicEnabled(on) {
+  try { localStorage.setItem(MUSIC_KEY, on ? "on" : "off"); } catch (e) { /* 忽略 */ }
+}
+function updateMusicBtn() {
+  const on = musicEnabled();
+  els.musicBtn.classList.toggle("is-muted", !on);
+  els.musicBtn.title = on ? "背景音乐：开" : "背景音乐：关";
+  els.musicBtn.setAttribute("aria-label", els.musicBtn.title);
+  document.documentElement.dataset.music = isPlaying() ? "on" : "off";
+}
+
+els.musicBtn.addEventListener("click", () => {
+  const on = !musicEnabled();
+  setMusicEnabled(on);
+  if (on) startMusic(); else stopMusic();
+  updateMusicBtn();
+});
+updateMusicBtn();
+
+/* ============================================================
    九、开场 / 全屏
    ============================================================ */
 function hideIntro() { els.intro.classList.add("is-leaving"); }
@@ -660,6 +689,8 @@ bus.on("entrance:flash", () => {
 
 els.startDemo.addEventListener("click", () => {
   enterExperience();
+  // 用户点了按钮 = 拿到手势，可以开始放背景音乐
+  if (musicEnabled()) { startMusic(); updateMusicBtn(); }
   // 等入场特效走完再提示，别在聚拢时抢镜
   setTimeout(() => showToast("拖拽旋转 · 滚轮缩放 · 点「回忆」挂照片 · 按 R 重播入场 ✦", 4600), 5000);
 });

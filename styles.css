@@ -3165,3 +3165,12 @@ textarea:focus {
 #experience.is-entering #dedication {
   opacity: 0 !important;
 }
+
+/* ============================================================
+   背景音乐按钮（2026-12-14）
+   ============================================================ */
+#music-btn .icon-music-off { display: none; }
+#music-btn.is-muted .icon-music-on { display: none; }
+#music-btn.is-muted .icon-music-off { display: block; }
+#music-btn .icon-music-on,
+#music-btn .icon-music-off { width: 15px; height: 15px; }

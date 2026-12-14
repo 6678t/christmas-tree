@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261214e";
+  var BUILD = "20261214f";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -69,9 +69,9 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261214e">
+<link rel="stylesheet" href="./styles.css?v=20261214f">
 <!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
-<link rel="modulepreload" href="./app.js?v=20261214e">
+<link rel="modulepreload" href="./app.js?v=20261214f">
 <link rel="modulepreload" href="./main.js?v=20261214e">
 <link rel="modulepreload" href="./vendor/three/three.module.js">
 
@@ -105,6 +105,15 @@
     </div>
 
     <nav class="top-actions" aria-label="控制">
+      <button class="icon-btn" id="music-btn" title="背景音乐" aria-label="背景音乐">
+        <svg class="icon-music-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/>
+        </svg>
+        <svg class="icon-music-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6"/>
+        </svg>
+      </button>
+      <span class="action-rule"></span>
       <button class="icon-btn" id="fullscreen-btn" title="全屏" aria-label="全屏">
         <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
@@ -340,6 +349,6 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script type="module" src="./app.js?v=20261214e"></script>
+<script type="module" src="./app.js?v=20261214f"></script>
 </body>
 </html>
