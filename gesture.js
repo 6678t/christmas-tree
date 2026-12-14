@@ -1,7 +1,7 @@
 // ============================================================
 // gesture.js — 摄像头手势：MediaPipe HandLandmarker + 规则识别
-// 资源借用了参考项目 hyxqqqqq/christmas-tree-v17.6 的 Pages（约 17MB，
-// 首次开启手势时下载；改成自己仓库的 vendor 路径即可离线）。
+// 资源优先走 jsDelivr CDN（比 github.io 原站快很多），失败时回退到原站。
+// 首次会下载约 17MB（模型 7.8MB + WASM 9.6MB），下载时会显示进度。
 // 手势 → 写入 store.gesture，main.js 每帧读取：
 //   张开 / 握拳 → 粒子散开 / 聚成树
 //   双手靠近 / 远离 → 整体缩放
@@ -10,10 +10,11 @@
 // ============================================================
 import { gesture } from "./store.js";
 
-const ASSET_BASE = "https://hyxqqqqq.github.io/christmas-tree-v17.6";
-const VISION_URL = ASSET_BASE + "/vendor/mediapipe/vision_bundle.mjs";
-const WASM_BASE = ASSET_BASE + "/vendor/mediapipe/wasm";
-const MODEL_URL = ASSET_BASE + "/hand_landmarker.task";
+// 谁先能连上用谁；两个源都提供同样的文件（CORS 都是 *）
+const ASSETS = [
+  "https://cdn.jsdelivr.net/gh/hyxqqqqq/christmas-tree-v17.6@main",
+  "https://hyxqqqqq.github.io/christmas-tree-v17.6",
+];
 
 let landmarker = null;
 let stream = null;
@@ -108,12 +109,83 @@ function resetGesture() {
   lastPalmAngle = null;
 }
 
+/** 当前浏览器支不支持 WASM SIMD（决定下载哪份 wasm，体积差不多大） */
+function supportsSimd() {
+  try {
+    return WebAssembly.validate(new Uint8Array([
+      0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0,
+      10, 9, 1, 7, 0, 65, 0, 253, 15, 26, 11,
+    ]));
+  } catch (e) {
+    return false;
+  }
+}
+
+/** 带进度地把一个文件下完（fetch 会自动解压，所以进度按已知的原始大小算） */
+async function prefetch(url, expected, onProgress) {
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  if (!res.body || !res.body.getReader) {
+    const buf = await res.arrayBuffer();
+    onProgress(buf.byteLength, expected);
+    return buf.byteLength;
+  }
+  const reader = res.body.getReader();
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    loaded += value.byteLength;
+    onProgress(loaded, expected);
+  }
+  return loaded;
+}
+
+function mb(bytes) {
+  return (bytes / 1048576).toFixed(1);
+}
+
 async function ensureLandmarker() {
   if (landmarker) return landmarker;
-  setStatus("loading", "正在加载手势模型（约 17MB，首次较慢）…");
-  const vision = await import(VISION_URL);
-  const fileset = await vision.FilesetResolver.forVisionTasks(WASM_BASE);
-  const base = {
+
+  // 1) 选一个能连上的源（先测 138KB 的 bundle）
+  let vision = null;
+  let base = null;
+  let lastErr = null;
+  for (const b of ASSETS) {
+    try {
+      vision = await import(b + "/vendor/mediapipe/vision_bundle.mjs");
+      base = b;
+      break;
+    } catch (e) {
+      lastErr = e;
+      console.warn("手势资源源不可用：", b, e);
+    }
+  }
+  if (!vision) throw lastErr || new Error("手势资源加载失败");
+
+  // 2) 下载模型和 wasm（带进度；大小是文件的原始大小）
+  const MODEL_SIZE = 7819105;
+  const WASM_SIZE = supportsSimd() ? 9574032 : 9448638;
+  const modelUrl = base + "/hand_landmarker.task";
+  const wasmUrl = base + "/vendor/mediapipe/wasm/" + (supportsSimd() ? "vision_wasm_internal.wasm" : "vision_wasm_nosimd_internal.wasm");
+
+  setStatus("loading", "正在下载手势模型 0%…");
+  await prefetch(modelUrl, MODEL_SIZE, (loaded, total) => {
+    const pct = Math.min(99, Math.round((loaded / total) * 100));
+    setStatus("loading", `正在下载手势模型 ${pct}%（${mb(loaded)} / ${mb(total)} MB）`);
+  });
+
+  setStatus("loading", "正在下载识别引擎 0%…");
+  await prefetch(wasmUrl, WASM_SIZE, (loaded, total) => {
+    const pct = Math.min(99, Math.round((loaded / total) * 100));
+    setStatus("loading", `正在下载识别引擎 ${pct}%（${mb(loaded)} / ${mb(total)} MB）`);
+  });
+
+  // 3) 初始化（模型和 wasm 都已在缓存里）
+  setStatus("loading", "正在初始化手势识别…");
+  const fileset = await vision.FilesetResolver.forVisionTasks(base + "/vendor/mediapipe/wasm");
+  const opts = {
     runningMode: "VIDEO",
     numHands: 2,
     minHandDetectionConfidence: 0.5,
@@ -122,12 +194,12 @@ async function ensureLandmarker() {
   };
   try {
     landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-      ...base, baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
+      ...opts, baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
     });
   } catch (e) {
     console.warn("GPU 手势模型失败，改用 CPU", e);
     landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-      ...base, baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
+      ...opts, baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
     });
   }
   return landmarker;
@@ -220,7 +292,7 @@ function updateFromHands(list, now) {
     : gesture.openness < 0.32 ? "fist" : "open";
 }
 
-/** 开启：先开摄像头（快），再加载模型（慢） */
+/** 开启：先开摄像头（快），再下载/初始化模型（慢，有进度） */
 export async function startGestures(video) {
   if (running) return true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {

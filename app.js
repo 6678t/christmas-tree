@@ -7,7 +7,7 @@ import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from
 import { photos, bus } from "./store.js";
 import { loadStoredPhotos, saveStoredPhoto, deleteStoredPhoto } from "./photo-db.js";
 import { startMusic, stopMusic, isPlaying } from "./bgm.js?v=20261214f";
-import { startGestures, stopGestures, gesturesRunning, onGestureStatus } from "./gesture.js?v=20261214j";
+import { startGestures, stopGestures, gesturesRunning, onGestureStatus } from "./gesture.js?v=20261214l";
 
 console.log("✅ app.js loaded");
 
