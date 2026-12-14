@@ -3,7 +3,7 @@
 // 原始项目：https://github.com/Mzying022/christmas-tree (MIT)
 // 本版本移除了 MediaPipe 手势与摄像头相关代码，只保留 3D 场景与界面交互
 // ============================================================
-import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from "./main.js?v=20261214g";
+import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from "./main.js?v=20261214h";
 import { photos, bus } from "./store.js";
 import { loadStoredPhotos, saveStoredPhoto, deleteStoredPhoto } from "./photo-db.js";
 import { startMusic, stopMusic, isPlaying } from "./bgm.js?v=20261214f";

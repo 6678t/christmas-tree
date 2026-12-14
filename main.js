@@ -191,11 +191,11 @@ function scatterPoint() {
 }
 
 const TREE_PALETTE = {
-  cool: new THREE.Color(0xe6f3ff),
+  cool: new THREE.Color(0xf2f8ff),
   bright: new THREE.Color(0xffffff),
-  dim: new THREE.Color(0xa8cdf0),
+  dim: new THREE.Color(0xc6e2ff),
   warm: new THREE.Color(0xffe6c2),
-  green: new THREE.Color(0xbfe8d8),
+  green: new THREE.Color(0xd0f2e4),
 };
 
 /**
@@ -223,9 +223,9 @@ function strandTreePoints() {
         const r = 0.1 + (len - 0.1) * k;
         const yy = y0 + rise * k - droop * k * k;
         const aa = baseAng + Math.sin(k * 2.6) * 0.06;
-        push(Math.cos(aa) * r, yy + rand(-0.025, 0.025), Math.sin(aa) * r, t, rand(0.55, 1.1), "cool");
+        push(Math.cos(aa) * r, yy + rand(-0.025, 0.025), Math.sin(aa) * r, t, rand(0.7, 1.3), "cool");
         if (Math.random() < 0.35) {
-          push(Math.cos(aa) * (r + rand(-0.04, 0.04)), yy + rand(-0.06, 0.06), Math.sin(aa) * (r + rand(-0.04, 0.04)), t, rand(0.5, 0.9), "dim");
+          push(Math.cos(aa) * (r + rand(-0.04, 0.04)), yy + rand(-0.06, 0.06), Math.sin(aa) * (r + rand(-0.04, 0.04)), t, rand(0.6, 1.05), "dim");
         }
         // 小分叉
         if (k > 0.3 && Math.random() < 0.07) {
@@ -239,19 +239,28 @@ function strandTreePoints() {
         }
       }
       // 枝头亮点
-      push(Math.cos(baseAng) * (len + 0.02), y0 + rise - droop + rand(-0.04, 0.04), Math.sin(baseAng) * (len + 0.02), t, rand(1.1, 1.9), "bright");
+      push(Math.cos(baseAng) * (len + 0.02), y0 + rise - droop + rand(-0.04, 0.04), Math.sin(baseAng) * (len + 0.02), t, rand(1.3, 2.1), "bright");
     }
   }
 
   // 贴锥面的细密碎光
-  const NEEDLE = 15000;
+  const NEEDLE = 26000;
   for (let i = 0; i < NEEDLE; i++) {
     const t = Math.pow(Math.random(), 0.72);
     const a = Math.random() * Math.PI * 2;
     const rr = coneRadius(t) * rand(0.5, 1.02);
     const roll = Math.random();
     const kind = roll < 0.08 ? "warm" : roll < 0.22 ? "green" : "dim";
-    push(Math.cos(a) * rr, TREE_BOTTOM + t * TREE_H + rand(-0.3, 0.3), Math.sin(a) * rr, t, rand(0.4, 0.9), kind);
+    push(Math.cos(a) * rr, TREE_BOTTOM + t * TREE_H + rand(-0.3, 0.3), Math.sin(a) * rr, t, rand(0.5, 1.0), kind);
+  }
+
+  // 贴近轮廓的亮星，让树形边缘更清晰
+  const RIM = 6000;
+  for (let i = 0; i < RIM; i++) {
+    const t = Math.pow(Math.random(), 0.8);
+    const a = Math.random() * Math.PI * 2;
+    const rr = coneRadius(t) * rand(0.9, 1.02);
+    push(Math.cos(a) * rr, TREE_BOTTOM + t * TREE_H + rand(-0.2, 0.2), Math.sin(a) * rr, t, rand(0.8, 1.5), Math.random() < 0.5 ? "bright" : "cool");
   }
 
   return pts;
@@ -294,9 +303,9 @@ const VERT = `
     // 闪烁 × 整体淡出（OK 文案时粒子隐去）× 入场显影（飞行中更亮，像拖尾流星）
     float arrive = smoothstep(0.04, 0.55, prog);
     float streak = 1.0 + 1.15 * sin(prog * 3.14159265);
-    vAlpha = (0.55 + 0.45 * sin(uTime * 2.2 + aPhase * 2.0)) * uFade * arrive * streak;
+    vAlpha = (0.68 + 0.32 * sin(uTime * 2.2 + aPhase * 2.0)) * uFade * arrive * streak;
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aSize * uDpr * (72.0 / max(-mv.z, 0.1)) * (1.0 - 0.25 * uSpread)
+    gl_PointSize = aSize * uDpr * (76.0 / max(-mv.z, 0.1)) * (1.0 - 0.25 * uSpread)
                  * mix(1.5, 1.0, e) * (0.35 + 0.65 * arrive);
     gl_Position = projectionMatrix * mv;
   }
@@ -451,9 +460,19 @@ function buildTopHeart() {
   treeRoot.add(heartGroup);
 }
 
+/** 树干：上端埋进树体，下端露在树底 */
+function buildTrunk() {
+  const h = 1.9;
+  const geo = new THREE.CylinderGeometry(0.16, 0.3, h, 12, 1);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x4a2e1b });
+  const trunk = new THREE.Mesh(geo, mat);
+  trunk.position.set(0, TREE_BOTTOM - 0.55 + h / 2, 0);
+  treeRoot.add(trunk);
+}
+
 /** 树上的红金挂饰 */
 function buildOrnaments() {
-  const N = 150;
+  const N = 180;
   const pos = new Float32Array(N * 3);
   const col = new Float32Array(N * 3);
   const red = new THREE.Color(0xff4a63);
@@ -909,6 +928,7 @@ export function bootScene() {
 
   buildStars();
   buildMeteors();
+  buildTrunk();
   buildTreeParticles();
   buildGroundRings();
   buildTopHeart();
