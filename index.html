@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261214i";
+  var BUILD = "20261214j";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -69,9 +69,9 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261214i">
+<link rel="stylesheet" href="./styles.css?v=20261214j">
 <!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
-<link rel="modulepreload" href="./app.js?v=20261214i">
+<link rel="modulepreload" href="./app.js?v=20261214j">
 <link rel="modulepreload" href="./main.js?v=20261214i">
 <link rel="modulepreload" href="./vendor/three/three.module.js">
 
@@ -305,6 +305,19 @@
     <div class="welcome-card__foot">照片可以拖进来，也可以丢进项目根目录自动上树 · 全部在你自己的浏览器里</div>
   </aside>
 
+  <!-- ============ 手势摄像头 ============ -->
+  <div class="gesture-cam" id="gesture-cam" aria-hidden="true">
+    <video id="gesture-video" playsinline muted></video>
+    <div class="gesture-cam__status" id="gesture-cam-status">手势</div>
+  </div>
+  <button class="gesture-toggle" id="gesture-btn" title="开启摄像头手势" aria-label="开启摄像头手势">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/>
+      <circle cx="12" cy="13" r="3.2"/>
+    </svg>
+    <span>手势</span>
+  </button>
+
   <!-- ============ 净屏观赏：退出按钮（仅净屏态显示） ============ -->
   <button class="cinema-exit" id="cinema-exit" title="退出净屏观赏" aria-label="退出净屏观赏">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -369,6 +382,6 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script type="module" src="./app.js?v=20261214i"></script>
+<script type="module" src="./app.js?v=20261214j"></script>
 </body>
 </html>

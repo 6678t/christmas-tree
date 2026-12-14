@@ -3304,3 +3304,65 @@ textarea:focus {
   .code-ln { width: 12px; }
   .code-panel__bar em { font-size: 8px; }
 }
+
+/* ============================================================
+   摄像头手势（2026-12-14）
+   ============================================================ */
+.gesture-toggle {
+  position: absolute;
+  right: 26px;
+  top: 78px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--ivory-soft);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  transition: color 0.25s, border-color 0.25s, opacity 0.25s;
+}
+.gesture-toggle svg { width: 15px; height: 15px; }
+.gesture-toggle:hover { color: var(--gold-bright); border-color: var(--line-strong); }
+.gesture-toggle.is-on { color: var(--gold-bright); border-color: var(--gold-dim); }
+.gesture-toggle.is-loading { opacity: 0.65; }
+.gesture-cam {
+  position: absolute;
+  right: 26px;
+  top: 122px;
+  z-index: 26;
+  width: 168px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.35s, transform 0.35s, visibility 0.35s;
+}
+.gesture-cam.is-on { opacity: 1; visibility: visible; transform: none; }
+.gesture-cam video { display: block; width: 100%; height: 126px; object-fit: cover; transform: scaleX(-1); }
+.gesture-cam__status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 5px 8px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: #ffe6b0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+}
+#experience.is-cinema .gesture-toggle,
+#experience.is-cinema .gesture-cam { display: none; }
+@media (max-width: 720px) {
+  .gesture-toggle { right: 12px; top: 62px; padding: 7px 11px; font-size: 10px; }
+  .gesture-cam { right: 12px; top: 104px; width: 132px; }
+  .gesture-cam video { height: 99px; }
+}

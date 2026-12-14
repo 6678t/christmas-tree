@@ -7,6 +7,7 @@ import { bootScene, addPhoto, removePhoto, highlightPhoto, replayEntrance } from
 import { photos, bus } from "./store.js";
 import { loadStoredPhotos, saveStoredPhoto, deleteStoredPhoto } from "./photo-db.js";
 import { startMusic, stopMusic, isPlaying } from "./bgm.js?v=20261214f";
+import { startGestures, stopGestures, gesturesRunning, onGestureStatus } from "./gesture.js?v=20261214j";
 
 console.log("✅ app.js loaded");
 
@@ -30,6 +31,10 @@ const els = {
   musicBtn: $("music-btn"),
   codePanel: $("code-panel"),
   codeBody: $("code-body"),
+  gestureBtn: $("gesture-btn"),
+  gestureCam: $("gesture-cam"),
+  gestureVideo: $("gesture-video"),
+  gestureCamStatus: $("gesture-cam-status"),
   memoryBtn: $("memory-btn"),
   memoryPanel: $("memory-panel"),
   memoryScrim: $("panel-scrim"),
@@ -567,6 +572,31 @@ els.musicBtn.addEventListener("click", () => {
   updateMusicBtn();
 });
 updateMusicBtn();
+
+/* ============================================================
+   八·七、摄像头手势
+   ============================================================ */
+els.gestureBtn.addEventListener("click", async () => {
+  if (gesturesRunning()) { stopGestures(); return; }
+  els.gestureBtn.classList.add("is-loading");
+  const ok = await startGestures(els.gestureVideo);
+  els.gestureBtn.classList.remove("is-loading");
+  if (ok) showToast("手势已开启：张开手掌散开 · 握拳聚成树 · 双手缩放 · 旋掌转动", 3600);
+});
+
+onGestureStatus((state, text) => {
+  els.gestureCamStatus.textContent = text;
+  const showCam = state === "on" || state === "camera" || state === "loading";
+  els.gestureCam.classList.toggle("is-on", showCam);
+  els.gestureBtn.classList.toggle("is-on", state === "on");
+  els.gestureBtn.classList.toggle("is-loading", state === "loading" || state === "camera");
+  document.documentElement.dataset.gesture = state;
+  if (state === "error") showToast(text, 4200);
+});
+
+window.addEventListener("pagehide", () => {
+  if (gesturesRunning()) stopGestures(true);
+});
 
 /* ============================================================
    八·六、入场：代码窗口逐字打字
