@@ -9,7 +9,7 @@
 /* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
    这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
 (function () {
-  var BUILD = "20261214l";
+  var BUILD = "20261214m";
   fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.text() : ""; })
     .then(function (t) {
@@ -69,9 +69,9 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="./styles.css?v=20261214l">
+<link rel="stylesheet" href="./styles.css?v=20261214m">
 <!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
-<link rel="modulepreload" href="./app.js?v=20261214l">
+<link rel="modulepreload" href="./app.js?v=20261214m">
 <link rel="modulepreload" href="./main.js?v=20261214i">
 <link rel="modulepreload" href="./vendor/three/three.module.js">
 
@@ -308,7 +308,10 @@
   <!-- ============ 手势摄像头 ============ -->
   <div class="gesture-cam" id="gesture-cam" aria-hidden="true">
     <video id="gesture-video" playsinline muted></video>
-    <div class="gesture-cam__status" id="gesture-cam-status">手势</div>
+    <div class="gesture-cam__foot">
+      <div class="gesture-cam__status" id="gesture-cam-status">手势</div>
+      <div class="gesture-cam__help">✋ 张开=散开 · ✊ 握拳=聚树<br>🙌 双手=缩放 · 🔄 转掌=旋转</div>
+    </div>
   </div>
   <button class="gesture-toggle" id="gesture-btn" title="开启摄像头手势" aria-label="开启摄像头手势">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -382,6 +385,6 @@ if (location.protocol === "file:") {
   document.body.appendChild(warn);
 }
 </script>
-<script type="module" src="./app.js?v=20261214l"></script>
+<script type="module" src="./app.js?v=20261214m"></script>
 </body>
 </html>
