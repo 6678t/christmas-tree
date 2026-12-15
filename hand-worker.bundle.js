@@ -2,10 +2,13 @@
 (function(){
   try {
     var B = new URL(".", self.location.href).pathname;
-    var R = ["/vendor","/public","/hand-worker","/app.bundle","/christmas.css","/favicon"];
+    var CDN = "https://cdn.jsdelivr.net/gh/6678t/christmas-tree@3cb63ab";
+    var R = ["/vendor","/hand-worker","/app.bundle","/christmas.css","/favicon"];
     var fix = function(s){
       if (typeof s !== "string") return s;
-      if (s.indexOf("/custom-co") === 0) return B + s.slice(1);
+      if (s.indexOf("/custom-co") === 0) return CDN + s;
+      if (s.indexOf("/vendor/me") === 0) return CDN + s;
+      if (s.indexOf("/public/") === 0) return CDN + s;
       for (var i=0;i<R.length;i++){ var r=R[i]; if (s===r || s.indexOf(r+"/")===0 || s.indexOf(r+".")===0) return B + s.slice(1); }
       return s;
     };
@@ -15,12 +18,21 @@
     if (of) self.fetch = function(input, init){
       try {
         var u = typeof input === "string" ? input : (input && input.url) || "";
+        if (u.indexOf(CDN) === 0 && u.indexOf("/custom-config.json") > 0) {
+          return of.call(self, input, init).then(function(r){ return r && r.ok ? r : of.call(self, B + "custom-config.json", init); }, function(){ return of.call(self, B + "custom-config.json", init); });
+        }
         if (u.charAt(0) === "/" && u.charAt(1) !== "/" && u.indexOf(B) !== 0) {
           var nu = B + u.slice(1);
           input = (typeof input === "string") ? nu : (input instanceof URL ? new URL(nu, self.location.href) : new Request(nu, input));
         }
       } catch (e) {}
       return of.call(this, input, init);
+    };
+    var OW = self.Worker;
+    if (OW) self.Worker = function(url, opts){
+      var u = String(url);
+      if (u.indexOf("/hand-worker.bundle") >= 0) u = location.origin + B + "hand-worker.bundle.js";
+      return new OW(u, opts);
     };
   } catch (e) { console.error("patch fail", e); }
 })();
