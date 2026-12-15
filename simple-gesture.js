@@ -76,6 +76,18 @@
     btns[photoCursor].click();
     photoCursor = (photoCursor + 1) % btns.length;
   }
+  function closePhoto() {
+    const dialog = $("photo-dialog");
+    if (!dialog || !dialog.open) return;
+    // 直接用 dialog.close() 立刻收回；作者自带的关闭按钮有约 1 秒的飞出动画，
+    // 手势切换时等不起，而且快速连续手势会把关闭和下一张的开合动画混在一起。
+    try {
+      dialog.close();
+    } catch (e) {
+      const btn = $("close-photo");
+      if (btn) btn.click();
+    }
+  }
 
   /** 状态机：用平滑后的 open / pinch 触发三个动作（带 2 帧去抖） */
   function evaluate(open, pinch, now) {
@@ -106,7 +118,8 @@
           setConn("已识别：捏住 → 下一张照片");
         }
       } else {
-        if (pinched) pinched = false;
+        // 松开捏合 / 切换成别的动作时，自动收起照片
+        if (pinched) { pinched = false; closePhoto(); }
         if (want === "open") {
           setShape("cloud");
           setConn("已识别：张开手掌 → 展开星云");
@@ -120,7 +133,10 @@
 
   function onHands(hands, now) {
     if (!hands || !hands.length) {
-      if (now - lastHandAt > 400) { candidate = ""; candFrames = 0; pinched = false; }
+      if (now - lastHandAt > 400) {
+        if (pinched) { pinched = false; closePhoto(); }
+        candidate = ""; candFrames = 0;
+      }
       setConn("手势已开启 · 把手放进画面");
       return;
     }
@@ -216,6 +232,7 @@
   function stop(keepMsg) {
     running = false;
     cancelAnimationFrame(raf);
+    if (pinched) { pinched = false; closePhoto(); }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     if (video) { try { video.srcObject = null; } catch (e) { /* 忽略 */ } }
     const inset = $("camera-inset");
@@ -251,9 +268,17 @@
       return { shape: currentShape(), dialog: !!($("photo-dialog") && $("photo-dialog").open) };
     },
     feed(open, pinch, times = 4) {
+      // 测试用：假装手一直在画面里（否则 no-hand 分支会立刻重置状态）
+      lastHandAt = performance.now() + 1e9;
       smoothOpen = open; smoothPinch = pinch;
       for (let i = 0; i < times; i++) evaluate(open, pinch, performance.now());
       return { shape: currentShape(), conn: $("connection")?.textContent };
+    },
+    state() {
+      return {
+        pinched, candidate, candFrames, smoothOpen, smoothPinch,
+        shape: currentShape(), dialog: !!($("photo-dialog") && $("photo-dialog").open),
+      };
     },
     start, stop,
   };
