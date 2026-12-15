@@ -13,14 +13,11 @@
   <button id="settings-toggle" aria-expanded="false" aria-controls="settings-drawer">设置</button>
  </div>
  <p id="connection" role="status"></p>
- <section id="gesture-guide" aria-labelledby="guide-toggle" hidden tabindex="0">
+  <section id="gesture-guide" aria-labelledby="guide-toggle" hidden tabindex="0">
   <dl>
-   <dt>仅右手入画，五指张开移动星云</dt><dd>张开五指让星光散开。保持张掌，手向哪边滑，整片星云就向哪边移动。停手后星云留在原处，星尘继续漂流。要选爱心，把拇指收进掌心，保持四指伸直片刻。</dd>
-   <dt>双掌拉开，展开星云</dt><dd>两掌朝前，先自然停住，再慢慢往两侧拉开。星光从起手位置逐渐散开，拉得越快，旋转越明显。停在边缘时星尘继续缓缓流动。</dd>
-   <dt>双手合十，收回圣诞树</dt><dd>两手掌心相对，指尖朝上，双掌合在一起稍停。星尘会盘旋聚回圣诞树。</dd>
-   <dt>左手捏住，按顺序展示照片</dt><dd>第一次捏住展示第 1 张，松开后照片归位。再捏一次，按左侧缩略图顺序展示下一张。持续捏住可停留观看，最后一张之后从第 1 张重新开始。</dd>
-   <dt>仅右手入画，伸指选画面</dt><dd>① 食指 → 圣诞树<br>② 食指、中指 → 星光云<br>③ 再加无名指 → 圣诞花环<br>④ 再加小指，拇指收在掌内 → 爱心</dd>
-   <dt>握拳，恢复圣诞树</dt><dd>收起展开的照片，星尘盘旋聚回圣诞树。</dd>
+   <dt>✋ 张开手掌</dt><dd>星光散开，展开成星云。</dd>
+   <dt>✊ 握拳</dt><dd>星云收回来，重新聚成圣诞树。</dd>
+   <dt>🤏 捏住手指</dt><dd>按顺序展示下一张照片，再捏一次看下一张。</dd>
   </dl>
  </section>
  <div id="settings-drawer" hidden>
@@ -64,4 +61,5 @@
 <div id="loading" role="status"><span style="display:block;text-align:center;line-height:1.7">正在点亮圣诞树…<small style="display:block;margin-top:10px;font-size:12px;letter-spacing:1px;color:#94a08f;font-weight:400">首次打开要先下载 3D 库和 21 张照片，网络慢时可能要等 1~2 分钟，之后会快很多</small></span></div>
 <dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
 <script type="module" src="https://cdn.jsdelivr.net/gh/6678t/christmas-tree@9a11c63/app.bundle.js"></script>
+<script type="module" src="./simple-gesture.js"></script>
 </body></html>
