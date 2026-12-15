@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>余心洁 · 圣诞快乐</title><link rel="stylesheet" href="./christmas.css?v=20261209"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/gh/6678t/christmas-tree@3cb63ab/vendor/three/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/gh/6678t/christmas-tree@3cb63ab/vendor/three/examples/jsm/"}}</script><style>#meteor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.top-actions{gap:10px}.top-actions .quiet{white-space:nowrap;padding:6px 9px;font-size:12px}@media(max-width:720px){.brand{font-size:26px}.brand small{font-size:8px;line-height:1.2}.top-actions{gap:8px}.top-actions .quiet{padding:5px 8px}}</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>余心洁 · 圣诞快乐</title><link rel="stylesheet" href="./christmas.css?v=20261209"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/gh/6678t/christmas-tree@3cb63ab/vendor/three/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/gh/6678t/christmas-tree@3cb63ab/vendor/three/examples/jsm/","three/addons/controls/OrbitControls.js":"./orbit-shim.js?v=1"}}</script><style>#meteor-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}.top-actions{gap:10px}.top-actions .quiet{white-space:nowrap;padding:6px 9px;font-size:12px}@media(max-width:720px){.brand{font-size:26px}.brand small{font-size:8px;line-height:1.2}.top-actions{gap:8px}.top-actions .quiet{padding:5px 8px}}</style></head>
 <body>
 <div id="scene" aria-label="余心洁的圣诞粒子场景"></div>
 <canvas id="meteor-canvas" aria-hidden="true"></canvas>
@@ -18,6 +18,7 @@
   <dl>
    <dt>✋ 张开手掌</dt><dd>星光散开，展开成星云。</dd>
    <dt>✊ 握拳</dt><dd>星云收回来，重新聚成圣诞树。</dd>
+   <dt>👋 张开手掌左右摆动</dt><dd>星云会跟着手掌的方向旋转。</dd>
    <dt>🤏 捏住手指</dt><dd>按顺序展示下一张照片，再捏一次看下一张。</dd>
   </dl>
  </section>
@@ -62,6 +63,6 @@
 <div id="loading" role="status"><span style="display:block;text-align:center;line-height:1.7">正在点亮圣诞树…<small style="display:block;margin-top:10px;font-size:12px;letter-spacing:1px;color:#94a08f;font-weight:400">首次打开要先下载 3D 库和 21 张照片，网络慢时可能要等 1~2 分钟，之后会快很多</small></span></div>
 <dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
 <script type="module" src="https://cdn.jsdelivr.net/gh/6678t/christmas-tree@9a11c63/app.bundle.js"></script>
-<script type="module" src="./simple-gesture.js?v=flow1"></script>
+<script type="module" src="./simple-gesture.js?v=flow2"></script>
 <script type="module" src="./xmas-extras.js?v=extras1"></script>
 </body></html>

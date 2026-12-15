@@ -14,7 +14,8 @@
 
   let stream = null, video = null, landmarker = null, running = false;
   let raf = 0, lastDetect = 0, lastVideoTime = -1;
-  let smoothOpen = 0, smoothPinch = 1;
+  let smoothOpen = 0, smoothPinch = 1, smoothIndex = 0;
+  let lastPalmX = null;
   let candidate = "", candFrames = 0, pinched = false, lastHandAt = 0;
   let photoCursor = 0;
   let worker = null, workerReady = false, workerFailed = false, useWorker = false;
@@ -45,7 +46,26 @@
     });
     const openness = exts.reduce((a, b) => a + b, 0) / 4;
     const pinch = dist(lm[4], lm[8]) / scale;
-    return { openness, pinch };
+    return { openness, pinch, indexExt: exts[0] };
+  }
+
+  /** 用 app 自己的相机绕 Y 轴旋转（手掌左右摆动时调用） */
+  function rotateView(angle) {
+    const cam = window.__xmasCamera;
+    const ctrl = window.__xmasControls;
+    if (!cam || !ctrl || !isFinite(angle)) return false;
+    try {
+      const V3 = cam.position.constructor;
+      const target = ctrl.target || new V3(0, 0.4, 0);
+      const offset = cam.position.clone().sub(target);
+      offset.applyAxisAngle(new V3(0, 1, 0), angle);
+      cam.position.copy(target).add(offset);
+      cam.lookAt(target);
+      if (typeof ctrl.update === "function") ctrl.update();
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function setConn(text) { const el = $("connection"); if (el) el.textContent = text; }
@@ -92,19 +112,20 @@
     }
   }
 
-  /** 状态机：用平滑后的 open / pinch 触发三个动作（带 2 帧去抖） */
-  function evaluate(open, pinch, now) {
+  /** 状态机：用平滑后的 open / pinch / indexExt 触发动作 */
+  function evaluate(open, pinch, indexExt, now) {
     let want = "";
     if (pinched) {
-      // 已捏住：掌宽比 < 0.46 仍算捏着；松开（张开手）后解除
-      if (pinch < 0.46) want = "pinch";
+      // 已捏住：拇指-食指仍贴着则保持；握拳或食指明显弯曲则释放
+      if (open < 0.36) want = "fist";
+      else if (pinch < 0.46 && indexExt > 0.30) want = "pinch";
       else want = "";
-    } else if (pinch < 0.36 && open > 0.20) {
-      // 手上其他手指要有一点伸展，避免把「握拳」误判成捏合
+    } else if (pinch < 0.34 && open > 0.35 && indexExt > 0.45) {
+      // 必须是「食指还比较直」的点按：握拳时食指会很快卷起，避免握拳经过瞬间被认成捏合并弹出照片
       want = "pinch";
     } else if (open > 0.60) {
       want = "open";
-    } else if (open < 0.30) {
+    } else if (open < 0.36) {
       want = "fist";
     } else {
       want = "";
@@ -113,23 +134,25 @@
     if (want === candidate) candFrames++;
     else { candidate = want; candFrames = 1; }
 
-    if (candFrames >= 2) {
-      if (want === "pinch") {
-        if (!pinched) {
-          pinched = true;
-          nextPhoto();
-          setConn("已识别：捏住 → 下一张照片");
-        }
-      } else {
-        // 松开捏合 / 切换成别的动作时，自动收起照片
-        if (pinched) { pinched = false; closePhoto(); }
-        if (want === "open") {
-          setShape("cloud");
-          setConn("已识别：张开手掌 → 展开星云");
-        } else if (want === "fist") {
-          setShape("tree");
-          setConn("已识别：握拳 → 收回圣诞树");
-        }
+    // 捏合需要连续 3 帧确认（约 100~150ms）；张开/握拳 2 帧
+    const need = (want === "pinch" && !pinched) ? 3 : 2;
+    if (candFrames < need) return;
+
+    if (want === "pinch") {
+      if (!pinched) {
+        pinched = true;
+        nextPhoto();
+        setConn("已识别：捏住 → 下一张照片");
+      }
+    } else {
+      // 松开捏合 / 切换成别的动作时，自动收起照片
+      if (pinched) { pinched = false; closePhoto(); }
+      if (want === "open") {
+        setShape("cloud");
+        setConn("已识别：张开手掌 → 展开星云");
+      } else if (want === "fist") {
+        setShape("tree");
+        setConn("已识别：握拳 → 收回圣诞树");
       }
     }
   }
@@ -139,6 +162,7 @@
       if (now - lastHandAt > 400) {
         if (pinched) { pinched = false; closePhoto(); }
         candidate = ""; candFrames = 0;
+        lastPalmX = null;
       }
       setConn("手势已开启 · 把手放进画面");
       return;
@@ -151,10 +175,22 @@
       const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
       if (area > best) { best = area; lm = h; }
     }
-    const { openness, pinch } = classify(lm);
+    const { openness, pinch, indexExt } = classify(lm);
     smoothOpen += (openness - smoothOpen) * 0.35;
     smoothPinch += (pinch - smoothPinch) * 0.5;
-    evaluate(smoothOpen, smoothPinch, now);
+    smoothIndex += (indexExt - smoothIndex) * 0.35;
+
+    // 手掌左右摆动 → 旋转星云（仅在张开手掌、星光云形态、未捏合时生效）
+    const palmX = (lm[0].x + lm[5].x + lm[9].x + lm[13].x + lm[17].x) / 5;
+    if (lastPalmX !== null && smoothOpen > 0.62 && !pinched && currentShape() === "cloud") {
+      const dx = palmX - lastPalmX;
+      if (Math.abs(dx) > 0.003 && Math.abs(dx) < 0.25) {
+        rotateView(Math.max(-0.3, Math.min(0.3, -dx * 2.6)));
+      }
+    }
+    lastPalmX = palmX;
+
+    evaluate(smoothOpen, smoothPinch, smoothIndex, now);
   }
 
   function loop() {
@@ -343,9 +379,9 @@
       lastDetect = 0;
       grabLast = 0;
       frameBusy = false;
-      smoothOpen = 0; smoothPinch = 1; candidate = ""; candFrames = 0; pinched = false;
+      smoothOpen = 0; smoothPinch = 1; smoothIndex = 0; lastPalmX = null; candidate = ""; candFrames = 0; pinched = false;
       setConn("手势已开启 · 张开手掌 / 握拳 / 捏住");
-      setStatus("张开手掌展开星云 · 握拳收回圣诞树 · 捏住手指看下一张照片");
+      setStatus("张开手掌展开星云 · 握拳收回圣诞树 · 张开手掌左右摆动旋转星云 · 捏住手指看下一张照片");
       if (useWorker) grabLoop(); else loop();
     } catch (e) {
       const msg = e && e.name === "NotAllowedError" ? "摄像头未授权，请允许后重试"
@@ -440,16 +476,24 @@
       else if (kind === "photo") nextPhoto();
       return { shape: currentShape(), dialog: !!($("photo-dialog") && $("photo-dialog").open) };
     },
-    feed(open, pinch, times = 4) {
+    feed(open, pinch, times = 4, indexExt = 1) {
       // 测试用：假装手一直在画面里（否则 no-hand 分支会立刻重置状态）
       lastHandAt = performance.now() + 1e9;
-      smoothOpen = open; smoothPinch = pinch;
-      for (let i = 0; i < times; i++) evaluate(open, pinch, performance.now());
+      smoothOpen = open; smoothPinch = pinch; smoothIndex = indexExt;
+      for (let i = 0; i < times; i++) evaluate(open, pinch, indexExt, performance.now());
       return { shape: currentShape(), conn: $("connection")?.textContent };
+    },
+    rotate(angle) { return rotateView(angle); },
+    view() {
+      const cam = window.__xmasCamera;
+      return {
+        hasCamera: !!cam, hasControls: !!window.__xmasControls,
+        pos: cam ? [+cam.position.x.toFixed(3), +cam.position.y.toFixed(3), +cam.position.z.toFixed(3)] : null,
+      };
     },
     state() {
       return {
-        pinched, candidate, candFrames, smoothOpen, smoothPinch,
+        pinched, candidate, candFrames, smoothOpen, smoothPinch, smoothIndex,
         shape: currentShape(), dialog: !!($("photo-dialog") && $("photo-dialog").open),
         useWorker, workerReady, workerResults, workerErrors,
         conn: $("connection")?.textContent || "",
