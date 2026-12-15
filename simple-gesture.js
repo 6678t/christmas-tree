@@ -77,26 +77,34 @@
     photoCursor = (photoCursor + 1) % btns.length;
   }
 
-  /** 状态机：用平滑后的 open / pinch 触发三个动作（带 3 帧去抖） */
+  /** 状态机：用平滑后的 open / pinch 触发三个动作（带 2 帧去抖） */
   function evaluate(open, pinch, now) {
     let want = "";
-    if (pinch < 0.36) want = "pinch";
-    else if (pinch < 0.50) want = "hold";       // 捏合松开经过的区间，不动作
-    else if (open > 0.60) want = "open";
-    else if (open < 0.32) want = "fist";
+    if (pinched) {
+      // 已捏住：掌宽比 < 0.46 仍算捏着；松开（张开手）后解除
+      if (pinch < 0.46) want = "pinch";
+      else want = "";
+    } else if (pinch < 0.36 && open > 0.20) {
+      // 手上其他手指要有一点伸展，避免把「握拳」误判成捏合
+      want = "pinch";
+    } else if (open > 0.60) {
+      want = "open";
+    } else if (open < 0.30) {
+      want = "fist";
+    } else {
+      want = "";
+    }
 
     if (want === candidate) candFrames++;
     else { candidate = want; candFrames = 1; }
 
-    if (candFrames >= 3) {
+    if (candFrames >= 2) {
       if (want === "pinch") {
         if (!pinched) {
           pinched = true;
           nextPhoto();
           setConn("已识别：捏住 → 下一张照片");
         }
-      } else if (want === "hold") {
-        // 保持，不做动作；等完全松开（want 变成 open/fist）再解除 pinched
       } else {
         if (pinched) pinched = false;
         if (want === "open") {
@@ -135,7 +143,7 @@
     raf = requestAnimationFrame(loop);
     if (!video || video.readyState < 2) return;
     const now = performance.now();
-    if (now - lastDetect < 40) return;         // 约 25fps
+    if (now - lastDetect < 33) return;         // 约 30fps
     if (video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
     lastDetect = now;
