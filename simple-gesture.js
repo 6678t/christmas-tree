@@ -17,6 +17,9 @@
   let smoothOpen = 0, smoothPinch = 1;
   let candidate = "", candFrames = 0, pinched = false, lastHandAt = 0;
   let photoCursor = 0;
+  let worker = null, workerReady = false, workerFailed = false, useWorker = false;
+  let workerSeq = 0, frameBusy = false, grabLast = 0, frameFails = 0;
+  let workerResults = 0, workerErrors = 0;
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -159,7 +162,7 @@
     raf = requestAnimationFrame(loop);
     if (!video || video.readyState < 2) return;
     const now = performance.now();
-    if (now - lastDetect < 33) return;         // 约 30fps
+    if (now - lastDetect < 66) return;         // 约 15fps，省一点主线程/GPU 给渲染
     if (video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
     lastDetect = now;
@@ -192,6 +195,118 @@
     return landmarker;
   }
 
+  /** worker 推理：主线程不卡，渲染更流畅 */
+  function ensureWorker() {
+    if (worker && workerReady) return Promise.resolve(worker);
+    if (workerFailed) return Promise.reject(new Error("worker 不可用"));
+    return new Promise((resolve, reject) => {
+      let w;
+      try {
+        w = new Worker("./gesture-worker.js?v=flow1&cdn=" + encodeURIComponent(CDN));
+      } catch (e) {
+        workerFailed = true;
+        reject(e);
+        return;
+      }
+      worker = w;
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        workerFailed = true;
+        try { w.terminate(); } catch (e) { /* 忽略 */ }
+        worker = null; workerReady = false;
+        reject(new Error("worker 加载超时"));
+      }, 300000);
+      w.onmessage = (ev) => {
+        const m = ev.data || {};
+        if (m.type === "ready") {
+          workerReady = true;
+          clearTimeout(timer);
+          if (!settled) { settled = true; resolve(w); }
+        } else if (m.type === "error") {
+          if (!settled) {
+            clearTimeout(timer);
+            settled = true;
+            workerFailed = true;
+            try { w.terminate(); } catch (e) { /* 忽略 */ }
+            worker = null; workerReady = false;
+            reject(new Error(m.message || "worker 错误"));
+          } else {
+            workerErrors++;
+            console.warn("手势 worker：", m.message);
+          }
+        } else if (m.type === "result") {
+          workerResults++;
+          frameBusy = false;
+          if (running) onHands(m.landmarks || [], performance.now());
+        }
+      };
+      w.onerror = (e) => {
+        console.warn("手势 worker 出错", e);
+        if (!settled) {
+          clearTimeout(timer);
+          settled = true;
+          workerFailed = true;
+          try { w.terminate(); } catch (err) { /* 忽略 */ }
+          worker = null; workerReady = false;
+          reject(new Error("worker 启动失败"));
+        } else if (running) {
+          fallbackToMain();
+        }
+      };
+    });
+  }
+
+  /** worker 或视频帧在当前浏览器不可用时，退回主线程检测 */
+  async function fallbackToMain() {
+    if (!running || !useWorker) return;
+    useWorker = false;
+    frameBusy = false;
+    if (worker) {
+      try { worker.terminate(); } catch (e) { /* 忽略 */ }
+      worker = null;
+      workerReady = false;
+    }
+    setConn("正在准备主线程手势识别…");
+    try {
+      await ensureLandmarker();
+    } catch (e) {
+      setConn("手势启动失败：" + (e && e.message ? e.message : e));
+      stop(true);
+      return;
+    }
+    if (!running) return;
+    grabLast = 0; lastDetect = 0; lastVideoTime = -1;
+    loop();
+  }
+
+  /** 主线程只负责把视频帧（VideoFrame / ImageBitmap）传给 worker */
+  function grabLoop() {
+    if (!running) return;
+    raf = requestAnimationFrame(grabLoop);
+    if (!workerReady || !video || video.readyState < 2 || frameBusy) return;
+    const now = performance.now();
+    if (now - grabLast < 50) return;            // 约 20fps
+    grabLast = now;
+    frameBusy = true;
+    (async () => {
+      try {
+        let frame = null;
+        try {
+          if (typeof VideoFrame !== "undefined") frame = new VideoFrame(video, { timestamp: Math.round(now * 1000) });
+        } catch (e) { /* 回退 ImageBitmap */ }
+        if (!frame) frame = await createImageBitmap(video);
+        worker.postMessage({ type: "detect", id: ++workerSeq, frame, ts: Math.round(now) }, [frame]);
+        frameFails = 0;
+      } catch (e) {
+        frameBusy = false;
+        frameFails++;
+        if (frameFails >= 10) fallbackToMain();
+      }
+    })();
+  }
+
   async function start() {
     if (running) return;
     video = $("video");
@@ -212,14 +327,26 @@
       const inset = $("camera-inset");
       if (inset) inset.hidden = false;
       setConn("正在加载手势模型…（首次约 22MB）");
-      await ensureLandmarker();
+      let usedWorker = false;
+      if (typeof Worker !== "undefined" && !workerFailed) {
+        try {
+          await ensureWorker();
+          usedWorker = true;
+        } catch (e) {
+          console.warn("手势：worker 不可用，改用主线程", e);
+        }
+      }
+      if (!usedWorker) await ensureLandmarker();
+      useWorker = usedWorker;
       running = true;
       lastVideoTime = -1;
       lastDetect = 0;
+      grabLast = 0;
+      frameBusy = false;
       smoothOpen = 0; smoothPinch = 1; candidate = ""; candFrames = 0; pinched = false;
       setConn("手势已开启 · 张开手掌 / 握拳 / 捏住");
       setStatus("张开手掌展开星云 · 握拳收回圣诞树 · 捏住手指看下一张照片");
-      loop();
+      if (useWorker) grabLoop(); else loop();
     } catch (e) {
       const msg = e && e.name === "NotAllowedError" ? "摄像头未授权，请允许后重试"
         : e && e.name === "NotFoundError" ? "没有找到摄像头"
@@ -231,6 +358,7 @@
 
   function stop(keepMsg) {
     running = false;
+    frameBusy = false;
     cancelAnimationFrame(raf);
     if (pinched) { pinched = false; closePhoto(); }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
@@ -259,6 +387,51 @@
     if (details) details.hidden = true;
   }
 
+  // 手机默认用「流畅画质」；用户手动选过就记住（localStorage: xmas-quality-pref）
+  (function initQuality() {
+    const sel = $("quality");
+    if (!sel) return;
+    const KEY = "xmas-quality-pref";
+    let saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) { /* 忽略 */ }
+    const isMobile = (window.matchMedia && matchMedia("(pointer: coarse)").matches)
+      || (navigator.maxTouchPoints || 0) > 0
+      || /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "")
+      || Math.min(screen.width, screen.height) < 600;
+    const want = saved === "low" || saved === "high" ? saved : (isMobile ? "low" : null);
+    if (!want) return;
+    let applying = false;
+    let stopped = false;
+    let timer = null;
+    const apply = () => {
+      applying = true;
+      try {
+        sel.value = want;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      } catch (e) { /* 忽略 */ }
+      applying = false;
+    };
+    sel.addEventListener("change", () => {
+      if (applying) return;
+      stopped = true;
+      try { localStorage.setItem(KEY, sel.value); } catch (e) { /* 忽略 */ }
+      if (timer) { clearInterval(timer); timer = null; }
+    });
+    // 先直接把 select 设为 low（如果 app 初始化时会读它，就直接生效）
+    try { sel.value = want; } catch (e) { /* 忽略 */ }
+    // app 的 change 监听可能还没绑上：前几次先试着 dispatch；页面就绪（#loading 隐藏）后再 dispatch 两次
+    let tries = 0, readyCount = 0;
+    timer = setInterval(() => {
+      if (stopped) { clearInterval(timer); timer = null; return; }
+      tries++;
+      const l = $("loading");
+      const ready = !l || l.hidden || getComputedStyle(l).display === "none" || getComputedStyle(l).visibility === "hidden";
+      if (tries <= 3 || ready) apply();
+      if (ready) readyCount++;
+      if (readyCount >= 2 || tries > 300) { clearInterval(timer); timer = null; }
+    }, 400);
+  })();
+
   // 调试 / 自动化测试用（不影响正常使用）
   window.__simpleGesture = {
     trigger(kind) {
@@ -278,6 +451,8 @@
       return {
         pinched, candidate, candFrames, smoothOpen, smoothPinch,
         shape: currentShape(), dialog: !!($("photo-dialog") && $("photo-dialog").open),
+        useWorker, workerReady, workerResults, workerErrors,
+        conn: $("connection")?.textContent || "",
       };
     },
     start, stop,
