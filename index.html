@@ -1,390 +1,67 @@
-<!DOCTYPE html>
+﻿<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#030b08">
-<title>A Christmas Wish · 圣诞的心愿</title>
-<script>
-/* 破缓存：GitHub Pages 会给 HTML/JS 缓存 10 分钟以上。
-   这里比对 build.txt（no-store 取），版本不一致就带参数重载一次，手机上不用手动清缓存 */
-(function () {
-  var BUILD = "20261214m";
-  fetch("./build.txt?x=" + Date.now(), { cache: "no-store" })
-    .then(function (r) { return r.ok ? r.text() : ""; })
-    .then(function (t) {
-      var v = (t || "").trim();
-      if (!v || v === BUILD) return;
-      try {
-        if (sessionStorage.getItem("xmas-build-reload") === v) return;   // 防循环
-        sessionStorage.setItem("xmas-build-reload", v);
-      } catch (e) {}
-      // 带上时间戳，强制拿最新 HTML；避免旧 HTML 被缓存导致一直停在旧版本
-      location.replace(location.pathname + "?v=" + encodeURIComponent(v) + "&_=" + Date.now());
-    })
-    .catch(function () {});
-})();
-</script>
-<script>
-/* 加载提示 + 点击保护：放在样式表之前，慢网络下也能尽早生效 */
-(function () {
-  if (location.protocol === "file:") return;
-  var tip = null;
-  function showTip(html) {
-    if (!document.body) return;
-    if (!tip) {
-      tip = document.createElement("div");
-      tip.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:14px 20px;background:#1b1206;color:#ffe6b0;font:14px/1.7 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border-top:1px solid #d9b370;text-align:center";
-      document.body.appendChild(tip);
-    }
-    tip.innerHTML = html;
-  }
-  function toast(text) {
-    if (!document.body) return;
-    var m = document.createElement("div");
-    m.textContent = text;
-    m.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100000;padding:12px 18px;border-radius:12px;background:rgba(20,14,6,.92);color:#ffe6b0;font:15px/1.6 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border:1px solid #d9b370";
-    document.body.appendChild(m);
-    setTimeout(function () { m.remove(); }, 1800);
-  }
-  var waited = 0;
-  var timer = setInterval(function () {
-    if (window.__xmasAppReady) {
-      if (tip) { tip.remove(); tip = null; }
-      clearInterval(timer);
-      return;
-    }
-    waited += 2;
-    if (waited === 6) showTip("页面脚本还在加载…首次打开要下载 3D 引擎，慢网络下可能要十几秒，请稍候。");
-    if (waited === 30) showTip("页面脚本一直没加载出来：浏览器版本可能太旧，请升级系统 / 浏览器，或用 <b>Chrome / Safari 最新版</b> 重新打开。");
-  }, 2000);
-  // 脚本没就绪时点「点亮这棵树」：给提示，避免「点了没反应」
-  document.addEventListener("click", function (e) {
-    var t = e.target;
-    var btn = t && t.closest ? t.closest("#start-demo") : null;
-    if (!btn || window.__xmasAppReady) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    toast("还在加载 3D 场景，请等几秒再点 ✦");
-  }, true);
-})();
-</script>
-<link rel="stylesheet" href="./styles.css?v=20261214m">
-<!-- 预加载模块链：慢网络下并行下载，省掉 app.js → main.js → three.js 的串行等待 -->
-<link rel="modulepreload" href="./app.js?v=20261214m">
-<link rel="modulepreload" href="./main.js?v=20261214i">
-<link rel="modulepreload" href="./vendor/three/three.module.js">
-
-<!-- Three.js 全部走相对路径导入（不再依赖 import map，老一点的手机浏览器也能加载） -->
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>拾光圣诞 · 手势粒子树</title><link rel="stylesheet" href="./christmas.css?v=20261209"><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head>
 <body>
-<noscript><div class="noscript">请开启 JavaScript 以点亮这棵树。</div></noscript>
-
-<main id="experience">
-
-  <!-- ============ 极光夜空 / 雪山 ============ -->
-  <div class="sky" aria-hidden="true">
-    <div class="sky__aurora sky__aurora--a"></div>
-    <div class="sky__aurora sky__aurora--b"></div>
-    <div class="sky__aurora sky__aurora--c"></div>
-    <svg class="sky__mountains" viewBox="0 0 1440 320" preserveAspectRatio="none">
-      <path d="M0,250 L90,200 L180,240 L280,180 L380,235 L500,190 L620,250 L740,205 L860,245 L980,195 L1100,240 L1220,205 L1330,245 L1440,210 L1440,320 L0,320 Z" fill="#040a10"/>
-      <path d="M0,285 L120,255 L240,290 L360,250 L480,295 L600,262 L720,300 L840,268 L960,300 L1080,270 L1200,298 L1320,272 L1440,296 L1440,320 L0,320 Z" fill="#02060a"/>
-    </svg>
-  </div>
-
-  <!-- ============ 3D 场景 / 特效层 ============ -->
-  <canvas id="scene-canvas"></canvas>
-  <div class="grain"></div>
-  <div class="vignette"></div>
-
-  <!-- ============ 顶栏 ============ -->
-  <header class="topbar">
-    <div class="masthead">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.1">
-          <path d="M24 4l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2L24 20.3 17.6 23.8l1.2-7.2-5.2-5.1 7.2-1L24 4z"/>
-          <circle cx="24" cy="34" r="2.4"/><circle cx="15" cy="40" r="2"/><circle cx="33" cy="40" r="2"/>
-          <path d="M24 36.4V42M17 38l-2 3M31 38l2 3" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div>
-        <div class="kicker"><span></span>Noël · 2026<span></span></div>
-        <h1>A Christmas <em>Wish</em></h1>
-        <div class="tagline">愿这一树星光，落进你的掌心</div>
-      </div>
-    </div>
-
-    <nav class="top-actions" aria-label="控制">
-      <button class="icon-btn" id="music-btn" title="背景音乐" aria-label="背景音乐">
-        <svg class="icon-music-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/><path d="M19 6a8.5 8.5 0 010 12"/>
-        </svg>
-        <svg class="icon-music-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9l5 6M21 9l-5 6"/>
-        </svg>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn" id="fullscreen-btn" title="全屏" aria-label="全屏">
-        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
-        </svg>
-        <svg class="icon-contract" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
-        </svg>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide" id="memory-btn" title="回忆相册" aria-label="回忆相册">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 3.5 3 3-2.5L20 17"/>
-        </svg>
-        <span>回忆</span>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide" id="cinema-btn" title="净屏观赏：隐藏所有提示，只看星光" aria-label="净屏观赏">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>
-        </svg>
-        <span>净屏观赏</span>
-      </button>
-    </nav>
-  </header>
-
-  <!-- ============ 入场：代码窗口逐字打字 ============ -->
-  <aside class="code-panel" id="code-panel" aria-hidden="true">
-    <div class="code-panel__bar">
-      <i class="code-dot code-dot--r"></i><i class="code-dot code-dot--y"></i><i class="code-dot code-dot--g"></i>
-      <em>main.js</em>
-    </div>
-    <div class="code-panel__body" id="code-body"></div>
-  </aside>
-
-  <!-- ============ 左侧题字牌（To: xxx） ============ -->
-  <div class="dedication" id="dedication">
-    <div class="dedication__corner dedication__corner--tl"></div>
-    <div class="dedication__corner dedication__corner--br"></div>
-    <div class="dedication__label">For you · 只为你</div>
-    <div class="dedication__row">
-      <span class="dedication__to">To</span>
-      <span class="dedication__colon">:</span>
-      <span class="dedication__name" id="dedication-name">余心洁圣诞快乐</span>
-    </div>
-    <div class="dedication__line"><span></span><i>✦</i><span></span></div>
-    <div class="dedication__foot" id="dedication-foot">Merry Christmas · 2026</div>
-    <button class="dedication__edit" id="dedication-edit" title="修改题字" aria-label="修改题字">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7.5 18.5 3 20l1.5-4.5L16.5 3.5z"/>
-      </svg>
-    </button>
-  </div>
-
-  <!-- ============ 回忆相册面板 ============ -->
-  <div class="panel-scrim" id="panel-scrim"></div>
-  <section class="memory-panel" id="memory-panel" aria-label="回忆相册">
-    <div class="memory-panel__head">
-      <div>
-        <div class="eyebrow">Your memories</div>
-        <h2>挂在树上的回忆</h2>
-      </div>
-      <button class="round-close" id="memory-close" aria-label="关闭">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-
-    <div class="memory-panel__body">
-      <div class="dropzone" id="dropzone" tabindex="0">
-        <div class="dropzone__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 16V4m0 0L8 8m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>
-          </svg>
-        </div>
-        <b>把照片放上这棵树</b>
-        <span>点击选择 · 或将图片拖到这里（可多选，会自动保存）</span>
-        <input type="file" id="memory-file" accept="image/*" multiple hidden>
-      </div>
-
-      <div class="or-divider">或从文档插入</div>
-      <textarea id="memory-text" rows="3" placeholder="粘贴图片链接、data:image 地址或本地图片路径，每行 / 逗号分隔…"></textarea>
-      <button class="text-action" id="memory-add-text">插入到圣诞树 <span>↗</span></button>
-
-      <div class="memory-list-head">
-        <span>已收藏的瞬间</span>
-        <span><span id="memory-count">00</span> 张</span>
-      </div>
-      <div class="memory-list" id="memory-list"></div>
-    </div>
-
-    <div class="memory-panel__foot">每一张，都是我想和你重看的风景</div>
-  </section>
-
-  <!-- ============ 题字编辑弹窗 ============ -->
-  <div class="dedication-editor" id="dedication-editor" role="dialog" aria-modal="true" aria-label="修改题字">
-    <div class="dedication-editor__scrim" id="dedication-editor-scrim"></div>
-    <div class="dedication-editor__card">
-      <div class="dedication-editor__head">
-        <div>
-          <div class="eyebrow">Just for you</div>
-          <h2>写一句只给她的话</h2>
-        </div>
-        <button class="round-close" id="dedication-editor-close" aria-label="关闭">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-      </div>
-      <div class="dedication-editor__body">
-        <label class="dedication-editor__label" for="dedication-input">称呼 / 名字</label>
-        <textarea id="dedication-input" rows="3" placeholder="例如：小雪、亲爱的、致我最爱的人…" spellcheck="false"></textarea>
-        <div class="dedication-editor__meta">
-          <span>支持中文 · 字数不限（过长会自动缩小，不会挡住圣诞树）</span>
-          <span id="dedication-count">0 字</span>
-        </div>
-        <div class="dedication-editor__preview">
-          <span class="dedication-editor__preview-label">效果预览</span>
-          <div class="dedication">
-            <div class="dedication__label">For you · 只为你</div>
-            <div class="dedication__row">
-              <span class="dedication__to">To</span><span class="dedication__colon">:</span>
-              <span class="dedication__name" id="dedication-preview-name">亲爱的</span>
-            </div>
-            <div class="dedication__line"><span></span><i>✦</i><span></span></div>
-            <div class="dedication__foot">Merry Christmas · 2026</div>
-          </div>
-        </div>
-      </div>
-      <div class="dedication-editor__foot">
-        <button class="text-action" id="dedication-editor-save">刻上这棵树 <span>↗</span></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============ 大图查看器 ============ -->
-  <div class="photo-viewer" id="photo-viewer">
-    <div class="photo-viewer__backdrop"></div>
-    <div class="photo-viewer__stage">
-      <div class="photo-viewer__halo"></div>
-      <div class="photo-viewer__orbit"><i></i><i></i><i></i></div>
-
-      <div class="photo-viewer__card" id="viewer-card">
-        <div class="photo-viewer__mat"><img id="focus-image" alt="回忆照片"></div>
-        <div class="photo-viewer__sheen"></div>
-        <span class="photo-viewer__corner photo-viewer__corner--tl"></span>
-        <span class="photo-viewer__corner photo-viewer__corner--tr"></span>
-        <span class="photo-viewer__corner photo-viewer__corner--bl"></span>
-        <span class="photo-viewer__corner photo-viewer__corner--br"></span>
-      </div>
-
-      <div class="photo-viewer__caption">
-        <p>A moment to keep</p>
-        <h2 id="viewer-title">圣诞回忆</h2>
-        <p id="viewer-desc">有些光，只想与你一起收藏。</p>
-      </div>
-    </div>
-    <div class="photo-viewer__hint"><span></span>回忆会自己收起 · 3 秒后回到星光里<span></span></div>
-    <button class="photo-viewer__close" id="viewer-close" aria-label="关闭">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
-
-  <!-- ============ Toast ============ -->
-  <div class="toast" id="toast"><span class="toast__star" id="toast-star">✦</span><span id="toast-text"></span></div>
-
-  <!-- ============ 首次进入引导卡（只显示一次，可关闭） ============ -->
-  <aside class="welcome-card" id="welcome-card" aria-label="新手引导">
-    <button class="welcome-card__close" id="welcome-close" aria-label="关闭引导">×</button>
-    <div class="welcome-card__eyebrow">✦ 欢迎来到这棵树</div>
-    <h2>几秒钟，学会点亮它</h2>
-    <div class="welcome-card__grid">
-      <div class="welcome-card__item"><b>拖拽</b><span>环绕这棵树</span></div>
-      <div class="welcome-card__item"><b>滚轮</b><span>拉近 / 拉远</span></div>
-      <div class="welcome-card__item"><b>回忆</b><span>照片挂上树</span></div>
-      <div class="welcome-card__item"><b>题字</b><span>写一句只给她的话</span></div>
-    </div>
-    <div class="welcome-card__tip">
-      <span class="welcome-card__tip-icon">◉</span>
-      <div><b>想安静看树？</b>点右上角「净屏观赏」，所有提示都会隐去，只留星光与照片。再点一次或按 P 返回。</div>
-    </div>
-    <div class="welcome-card__foot">照片可以拖进来，也可以丢进项目根目录自动上树 · 全部在你自己的浏览器里</div>
-  </aside>
-
-  <!-- ============ 手势摄像头 ============ -->
-  <div class="gesture-cam" id="gesture-cam" aria-hidden="true">
-    <video id="gesture-video" playsinline muted></video>
-    <div class="gesture-cam__foot">
-      <div class="gesture-cam__status" id="gesture-cam-status">手势</div>
-      <div class="gesture-cam__help">✋ 张开=散开 · ✊ 握拳=聚树<br>🙌 双手=缩放 · 🔄 转掌=旋转</div>
-    </div>
-  </div>
-  <button class="gesture-toggle" id="gesture-btn" title="开启摄像头手势" aria-label="开启摄像头手势">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/>
-      <circle cx="12" cy="13" r="3.2"/>
-    </svg>
-    <span>手势</span>
-  </button>
-
-  <!-- ============ 净屏观赏：退出按钮（仅净屏态显示） ============ -->
-  <button class="cinema-exit" id="cinema-exit" title="退出净屏观赏" aria-label="退出净屏观赏">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    <span>退出观赏</span>
-  </button>
-
-  <!-- ============ 开场 ============ -->
-  <section class="intro" id="intro">
-    <div class="intro__shade"></div>
-    <div class="intro__content">
-      <div class="intro__ornament">
-        <span></span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 2l2.2 4.5 5 .7-3.6 3.5.9 5L12 13.2 7.5 15.7l.9-5L4.8 7.2l5-.7L12 2z"/></svg>
-        <span></span>
-      </div>
-
-      <div class="intro__eyebrow kicker"><span></span>Merry Christmas<span></span></div>
-      <h1>
-        <span class="intro__zh">圣诞快乐</span>
-        <span class="intro__en">A Christmas Wish</span>
-      </h1>
-      <p class="intro__lead">散落在虚空里的光，会聚成一棵树。<br>把我们的回忆，一颗一颗挂上去。</p>
-
-      <div class="intro__actions">
-        <button class="btn btn--primary" id="start-demo">
-          <span class="btn__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/><circle cx="12" cy="22" r="1"/></svg>
-          </span>
-          <span class="btn__copy"><b>点亮这棵树</b><small>拖拽旋转 · 滚轮缩放 · 挂上照片</small></span>
-          <span class="btn__arrow">→</span>
-        </button>
-      </div>
-
-      <div class="intro__guide">
-        <span class="intro__guide-tag"> newcomers · 第一次来</span>
-        <p>进去后，右上角 <b>◉ 净屏观赏</b> 可一键收起所有提示，只留星光与照片；<b>回忆</b> 上传照片挂到树上，左侧 <b>To:</b> 题字可点 ✎ 修改。</p>
-      </div>
-
-      <div class="privacy"><span>✦</span>鼠标拖拽可环绕这棵树 · 滚轮缩放 · 照片只存在你自己的浏览器里</div>
-    </div>
-
-    <div class="intro__coordinates">
-      <span>25° N · 121° E</span>
-      <span>MADE WITH LOVE · FOR YOU</span>
-    </div>
-    <div class="intro__scroll"><span></span>made a wish for you<span></span></div>
-  </section>
-
-</main>
-
-<!-- 入场层：黑场幕 + 落位闪光（顶层，压住开场页） -->
-<div class="enter-veil" id="enter-veil" aria-hidden="true"></div>
-<div class="enter-flash" id="enter-flash" aria-hidden="true"></div>
-
-<script>
-/* 双击 index.html 时：HTML/CSS 能显示，但 ES Module 会被浏览器拦掉，所有按钮都点不动。
-   这里直接给出明确提示，避免误以为「页面坏了」。 */
-if (location.protocol === "file:") {
-  var warn = document.createElement("div");
-  warn.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:14px 20px;background:#1b1206;color:#ffe6b0;font:14px/1.7 system-ui,-apple-system,'Microsoft YaHei',sans-serif;border-top:1px solid #d9b370;text-align:center";
-  warn.innerHTML = "这个页面不能双击打开：请双击项目里的 <b>start.bat</b>（会自动打开浏览器），或在项目目录运行 <b>node server.js</b> 后访问 <b>http://127.0.0.1:5173</b>";
-  document.body.appendChild(warn);
-}
-</script>
-<script type="module" src="./app.js?v=20261214m"></script>
-</body>
-</html>
+<div id="scene" aria-label="可旋转的圣诞粒子场景"></div>
+<header class="topbar"><a class="brand" href="./">✦ <span>拾光圣诞<small>A LITTLE CHRISTMAS MAGIC</small></span></a><div class="top-actions"><span class="privacy">本地运行 · 照片不上传</span><button id="fullscreen" class="quiet" title="只看作品，按 Esc 退出全屏">全屏欣赏</button></div></header>
+<section class="intro"><div class="edition">CHRISTMAS, IN YOUR HANDS</div><h1>把回忆，<br>藏进一树星光。</h1><p>张开手，让星光散落。<br>轻轻一捏，把珍藏的瞬间带到眼前。</p><label class="upload-button" for="photos" tabindex="0">＋ 放入我的照片</label><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div id="photo-status" class="subtle" role="status">点击下方缩略图，先看一张示例照片</div></section>
+<div class="scene-caption"><span id="shape-label">THE CHRISTMAS TREE</span><strong id="shape-description">让美好，慢慢聚拢</strong></div>
+<section class="control-panel" aria-label="手势和摄像头设置">
+ <div class="panel-actions">
+  <button id="start">开启手势</button><button id="stop" disabled>关闭摄像头</button>
+  <button id="guide-toggle" aria-expanded="false" aria-controls="gesture-guide">手势指南</button>
+  <button id="settings-toggle" aria-expanded="false" aria-controls="settings-drawer">设置</button>
+ </div>
+ <p id="connection" role="status"></p>
+ <section id="gesture-guide" aria-labelledby="guide-toggle" hidden tabindex="0">
+  <dl>
+   <dt>仅右手入画，五指张开移动星云</dt><dd>张开五指让星光散开。保持张掌，手向哪边滑，整片星云就向哪边移动。停手后星云留在原处，星尘继续漂流。要选爱心，把拇指收进掌心，保持四指伸直片刻。</dd>
+   <dt>双掌拉开，展开星云</dt><dd>两掌朝前，先自然停住，再慢慢往两侧拉开。星光从起手位置逐渐散开，拉得越快，旋转越明显。停在边缘时星尘继续缓缓流动。</dd>
+   <dt>双手合十，收回圣诞树</dt><dd>两手掌心相对，指尖朝上，双掌合在一起稍停。星尘会盘旋聚回圣诞树。</dd>
+   <dt>左手捏住，按顺序展示照片</dt><dd>第一次捏住展示第 1 张，松开后照片归位。再捏一次，按左侧缩略图顺序展示下一张。持续捏住可停留观看，最后一张之后从第 1 张重新开始。</dd>
+   <dt>仅右手入画，伸指选画面</dt><dd>① 食指 → 圣诞树<br>② 食指、中指 → 星光云<br>③ 再加无名指 → 圣诞花环<br>④ 再加小指，拇指收在掌内 → 爱心</dd>
+   <dt>握拳，恢复圣诞树</dt><dd>收起展开的照片，星尘盘旋聚回圣诞树。</dd>
+  </dl>
+ </section>
+ <div id="settings-drawer" hidden>
+<div class="camera-controls">
+ <label><input id="show-camera" type="checkbox" checked> 显示摄像头小窗</label>
+ <label for="camera-scale">小窗大小</label>
+ <input id="camera-scale" type="range" min="120" max="360" step="10" value="200">
+</div>
+<details id="photo-order-settings"><summary>照片顺序</summary>
+ <p class="subtle">为照片选择新位置。调整后，下次捏合从第 1 张开始。</p>
+ <ol id="photo-order-list" aria-label="照片播放顺序"></ol>
+</details>
+<details class="lighting-settings"><summary>光效设置</summary>
+<form id="lighting-controls" class="lighting-form" aria-label="光效设置">
+ <div><label for="fx-photo-count">照片球数量 <output for="fx-photo-count">7 颗</output></label><input id="fx-photo-count" name="photoCount" type="range" min="1" max="21" step="1" value="7"></div>
+ <div><label for="fx-decoration-count">挂饰数量 <output for="fx-decoration-count">21 件</output></label><input id="fx-decoration-count" name="decorationCount" type="range" min="1" max="21" step="1" value="21"></div>
+ <label for="fx-greenery">树身绿色<select id="fx-greenery" name="greenery"><option value="accent">少量点缀</option><option value="balanced" selected>自然绿</option><option value="lush">浓绿</option></select></label>
+ <div><label for="fx-tree">树身亮度 <output for="fx-tree">100%</output></label><input id="fx-tree" name="treeBrightness" type="range" min="50" max="150" value="100"></div>
+ <div><label for="fx-cloud">星云亮度 <output for="fx-cloud">100%</output></label><input id="fx-cloud" name="cloudBrightness" type="range" min="50" max="170" value="100"></div>
+ <div><label for="fx-glow">柔光光晕 <output for="fx-glow">100%</output></label><input id="fx-glow" name="glow" type="range" min="0" max="150" value="100"></div>
+ <div><label for="fx-twinkle">星芒闪烁 <output for="fx-twinkle">100%</output></label><input id="fx-twinkle" name="twinkle" type="range" min="0" max="130" value="100"></div>
+ <fieldset class="lighting-toggles"><legend>场景细节</legend>
+  <label><input name="reflection" type="checkbox" checked>树下倒影</label>
+  <label><input name="foreground" type="checkbox" checked>前景星尘</label>
+  <label><input name="crystals" type="checkbox" checked>枝头水晶</label>
+  <label><input name="decorations" type="checkbox" checked>节日挂饰</label>
+  <label><input name="photoLight" type="checkbox" checked>照片枝光</label>
+  <label><input name="bellSound" type="checkbox">轻铃音</label>
+ </fieldset>
+ <button type="reset" class="quiet">恢复默认</button>
+</form></details>
+<details class="input-help"><summary>鼠标与键盘</summary><p>拖动旋转，滚轮缩放。点击照片球或缩略图查看，方向键翻页，Esc 关闭。底部可切换形态、暂停自转和调整画质。</p></details>
+<div class="camera-row"><select id="camera" aria-label="视频输入"><option value="">自动选择摄像头</option></select></div><div id="status" role="status">点击「开启手势」允许电脑摄像头即可隔空互动，也可以直接用鼠标探索。</div><details><summary>手势识别设置 <span id="gesture">等待手势</span></summary><div class="diagnostics"><span id="device">未连接</span><span id="fps">— 次 / 秒</span></div><div class="checks"><label><input id="swap-hands" type="checkbox">交换左右手标签</label><label><input id="skeleton" type="checkbox">显示手部骨架</label></div><label class="threshold-label" for="threshold">捏合灵敏度 <output id="threshold-value">0.28</output></label><input id="threshold" type="range" min="0.15" max="0.5" step="0.01" value="0.28"><span class="subtle">指尖距离 / 掌宽：<span id="ratio">—</span></span><div hidden id="meter"></div><p id="hint" class="subtle">双手均可入画</p></details></div></section>
+<aside id="camera-inset" hidden aria-label="摄像头预览">
+ <video id="video" muted playsinline></video>
+ <canvas id="overlay" aria-hidden="true"></canvas>
+ <button id="hide-camera" type="button" title="隐藏小窗，手势继续运行">隐藏小窗</button>
+</aside>
+<nav class="shape-dock" aria-label="粒子形态"><button data-shape="tree" class="selected"><span>♧</span>圣诞树</button><button data-shape="cloud"><span>✧</span>星光云</button><button data-shape="ring"><span>❋</span>圣诞花环</button><button data-shape="heart"><span>♡</span>爱心</button></nav>
+<footer><span><span class="footer-tagline">MADE OF LIGHT & LITTLE MEMORIES</span><small id="creator-credit"></small></span><span>拖动旋转 · 滚轮缩放 · <span id="photo-pick-hint">点击照片球</span></span><button class="quiet" id="motion">暂停自转</button><select id="quality" aria-label="画质"><option value="high">精细画质</option><option value="low">流畅画质</option></select></footer>
+<div id="loading" role="status">正在点亮圣诞树…</div>
+<dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
+<script type="module" src="./app.bundle.js"></script>
+</body></html>

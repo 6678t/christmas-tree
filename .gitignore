@@ -1,42 +1,7 @@
-# ===== 私人测试录像（不上传） =====
-*.mp4
-*.mov
-*.avi
-*.mkv
-*.webm
-*.flv
+# 本地运行状态
+.server.json
+.server.log
 
-# ===== 个人照片 =====
-# 根目录图片仅供本地"自动上树"使用，属于私人数据，不应提交到公开仓库
-/*.png
-/*.jpg
-/*.jpeg
-/*.gif
-/*.webp
-/*.bmp
-/*.avif
-/*.heic
-
-# 注：docs/ 下的预览图不受上面的根目录规则影响，可正常提交
-
-# ===== 依赖目录（本项目已把依赖本地化到 vendor/，无需 node_modules） =====
-node_modules/
-
-# ===== 系统与编辑器文件 =====
-.DS_Store
-Thumbs.db
-desktop.ini
-.idea/
-.vscode/
-*.swp
-
-# ===== 日志 =====
-*.log
-npm-debug.log*
-
-# ===== 本地工作区数据 =====
-.workbuddy/
-
-# ===== 训练数据备份（含个人手势样本，默认不提交） =====
-*xmas-gesture*.json
-*gesture-data*.json
+# 备份与临时文件
+*.bak
+*.tmp
