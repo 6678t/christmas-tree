@@ -1,13 +1,11 @@
-/* ---- subpath + CDN patch ---- */
+/* ---- subpath patch ---- */
 (function(){
   try {
     var B = new URL(".", self.location.href).pathname;
-    var CDN = "https://cdn.jsdelivr.net/gh/guoshanshan520/guoshanshan520.github.io@main";
-    var R = ["/vendor","/hand-worker","/app.bundle","/christmas.css","/favicon"];
+    var R = ["/vendor","/public","/hand-worker","/app.bundle","/christmas.css","/favicon"];
     var fix = function(s){
       if (typeof s !== "string") return s;
       if (s.indexOf("/custom-co") === 0) return B + s.slice(1);
-      if (s.indexOf("/public/") === 0) return CDN + s;
       for (var i=0;i<R.length;i++){ var r=R[i]; if (s===r || s.indexOf(r+"/")===0 || s.indexOf(r+".")===0) return B + s.slice(1); }
       return s;
     };
