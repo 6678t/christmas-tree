@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>余心洁 · 圣诞快乐</title><link rel="stylesheet" href="./christmas.css?v=20261209"><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head>
 <body>
@@ -61,7 +61,7 @@
 </aside>
 <nav class="shape-dock" aria-label="粒子形态"><button data-shape="tree" class="selected"><span>♧</span>圣诞树</button><button data-shape="cloud"><span>✧</span>星光云</button><button data-shape="ring"><span>❋</span>圣诞花环</button><button data-shape="heart"><span>♡</span>爱心</button></nav>
 <footer><span><span class="footer-tagline">MADE OF LIGHT & LITTLE MEMORIES</span><small id="creator-credit"></small></span><span>拖动旋转 · 滚轮缩放 · <span id="photo-pick-hint">点击照片球</span></span><button class="quiet" id="motion">暂停自转</button><select id="quality" aria-label="画质"><option value="high">精细画质</option><option value="low">流畅画质</option></select></footer>
-<div id="loading" role="status">正在点亮圣诞树…</div>
+<div id="loading" role="status"><span style="display:block;text-align:center;line-height:1.7">正在点亮圣诞树…<small style="display:block;margin-top:10px;font-size:12px;letter-spacing:1px;color:#94a08f;font-weight:400">首次打开要先下载 3D 库和 21 张照片，网络慢时可能要等 1~2 分钟，之后会快很多</small></span></div>
 <dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
 <script type="module" src="./app.bundle.js"></script>
 </body></html>
