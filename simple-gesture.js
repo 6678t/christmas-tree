@@ -15,7 +15,7 @@
   let stream = null, video = null, landmarker = null, running = false;
   let raf = 0, lastDetect = 0, lastVideoTime = -1;
   let smoothOpen = 0, smoothPinch = 1, smoothIndex = 0, smoothMiddle = 0;
-  let lastSpinAt = 0;
+  let spinUntil = 0, spinRaf = 0, spinLast = 0;
   const SPIN_SPEED = 1.1;    // rad/s
   const SPIN_SIGN = 1;       // 1 = 星云看起来顺时针旋转（若反了改 -1）
   let candidate = "", candFrames = 0, pinched = false, lastHandAt = 0;
@@ -171,7 +171,7 @@
       if (now - lastHandAt > 400) {
         if (pinched) { pinched = false; closePhoto(); }
         candidate = ""; candFrames = 0;
-        lastSpinAt = 0;
+        spinUntil = 0; spinLast = 0;
       }
       setConn("手势已开启 · 把手放进画面");
       return;
@@ -193,13 +193,24 @@
     // 食指伸直 → 自动顺时针旋转星云（保持食指姿势即可，不需要追着手势方向）
     const pointing = smoothIndex > 0.55 && smoothMiddle < 0.45 && smoothPinch > 0.50 && smoothOpen < 0.60 && !pinched;
     if (pointing) {
-      if (!lastSpinAt) lastSpinAt = now;
-      const dt = Math.min(0.2, Math.max(0, (now - lastSpinAt) / 1000));
-      if (dt > 0) rotateView(SPIN_SIGN * SPIN_SPEED * dt);
+      // 检测结果约 20fps 才来一次；这里只续期，真正的旋转在 spinLoop 里逐帧平滑执行
+      spinUntil = now + 500;
     }
-    lastSpinAt = now;
 
     evaluate(smoothOpen, smoothPinch, smoothIndex, smoothMiddle, now);
+  }
+
+  /** 每帧平滑旋转星云（不再跟着 20fps 的检测结果一跳一跳） */
+  function spinLoop(ts) {
+    spinRaf = requestAnimationFrame(spinLoop);
+    const now = ts || performance.now();
+    if (!running) { spinLast = now; return; }
+    if (now < spinUntil) {
+      if (!spinLast) spinLast = now;
+      const dt = Math.min(0.15, Math.max(0, (now - spinLast) / 1000));
+      if (dt > 0) rotateView(SPIN_SIGN * SPIN_SPEED * dt);
+    }
+    spinLast = now;
   }
 
   function loop() {
@@ -388,9 +399,10 @@
       lastDetect = 0;
       grabLast = 0;
       frameBusy = false;
-      smoothOpen = 0; smoothPinch = 1; smoothIndex = 0; smoothMiddle = 0; lastSpinAt = 0; candidate = ""; candFrames = 0; pinched = false;
+      smoothOpen = 0; smoothPinch = 1; smoothIndex = 0; smoothMiddle = 0; spinUntil = 0; spinLast = 0; candidate = ""; candFrames = 0; pinched = false;
       setConn("手势已开启 · 张开手掌 / 握拳 / 食指 / 捏住");
       setStatus("张开手掌展开星云 · 握拳收回圣诞树 · 食指伸直（可摆动）自动顺时针旋转 · 捏住手指看下一张照片");
+      if (!spinRaf) spinRaf = requestAnimationFrame(spinLoop);
       if (useWorker) grabLoop(); else loop();
     } catch (e) {
       const msg = e && e.name === "NotAllowedError" ? "摄像头未授权，请允许后重试"
@@ -405,6 +417,10 @@
     running = false;
     frameBusy = false;
     cancelAnimationFrame(raf);
+    cancelAnimationFrame(spinRaf);
+    spinRaf = 0;
+    spinUntil = 0;
+    spinLast = 0;
     if (pinched) { pinched = false; closePhoto(); }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     if (video) { try { video.srcObject = null; } catch (e) { /* 忽略 */ } }
