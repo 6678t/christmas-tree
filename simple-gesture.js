@@ -16,7 +16,7 @@
   let raf = 0, lastDetect = 0, lastVideoTime = -1;
   let smoothOpen = 0, smoothPinch = 1, smoothIndex = 0, smoothMiddle = 0;
   let spinUntil = 0, spinRaf = 0, spinLast = 0;
-  const SPIN_SPEED = 1.1;    // rad/s
+  const SPIN_SPEED = 0.8;    // rad/s
   const SPIN_SIGN = 1;       // 1 = 星云看起来顺时针旋转（若反了改 -1）
   let candidate = "", candFrames = 0, pinched = false, lastHandAt = 0;
   let photoCursor = 0;
