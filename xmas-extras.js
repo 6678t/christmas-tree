@@ -70,6 +70,53 @@ import { startMusic, stopMusic, isPlaying } from "./bgm.js";
   resize();
   window.addEventListener("resize", resize);
 
+  // 预渲染一颗带光晕的四芒星（重复贴图比每帧画线便宜，也更像「星星」）
+  const starSprite = (() => {
+    const size = 128;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const x = c.getContext("2d");
+    if (!x) return null;
+    const cx = size / 2, cy = size / 2;
+    const glow = x.createRadialGradient(cx, cy, 0, cx, cy, size * 0.5);
+    glow.addColorStop(0, "rgba(255,255,255,1)");
+    glow.addColorStop(0.1, "rgba(255,250,235,0.95)");
+    glow.addColorStop(0.24, "rgba(255,231,182,0.5)");
+    glow.addColorStop(0.55, "rgba(200,222,255,0.12)");
+    glow.addColorStop(1, "rgba(200,222,255,0)");
+    x.fillStyle = glow;
+    x.beginPath(); x.arc(cx, cy, size * 0.5, 0, Math.PI * 2); x.fill();
+    const ray = (angle, length, width, alpha) => {
+      x.save();
+      x.translate(cx, cy);
+      x.rotate(angle);
+      const g = x.createLinearGradient(0, 0, length, 0);
+      g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      g.addColorStop(0.35, `rgba(255,244,210,${alpha * 0.55})`);
+      g.addColorStop(1, "rgba(255,240,200,0)");
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(0, -width);
+      x.lineTo(length, 0);
+      x.lineTo(0, width);
+      x.closePath();
+      x.fill();
+      x.restore();
+    };
+    ray(0, size * 0.48, 2.4, 0.95);
+    ray(Math.PI / 2, size * 0.48, 2.4, 0.95);
+    ray(Math.PI, size * 0.48, 2.4, 0.95);
+    ray(-Math.PI / 2, size * 0.48, 2.4, 0.95);
+    ray(Math.PI / 4, size * 0.27, 1.3, 0.5);
+    ray(Math.PI * 0.75, size * 0.27, 1.3, 0.5);
+    ray(-Math.PI / 4, size * 0.27, 1.3, 0.5);
+    ray(-Math.PI * 0.75, size * 0.27, 1.3, 0.5);
+    x.beginPath(); x.arc(cx, cy, 2.6, 0, Math.PI * 2);
+    x.fillStyle = "rgba(255,255,255,1)";
+    x.fill();
+    return c;
+  })();
+
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const meteors = [];
   let nextSpawn = performance.now() + 900;
@@ -83,22 +130,44 @@ import { startMusic, stopMusic, isPlaying } from "./bgm.js";
     if (meteors.length >= MAX_METEORS) return;
     const startTop = Math.random() < 0.72;
     const angle = Math.PI * 0.72 + (Math.random() - 0.5) * 0.34;   // 向左下
-    const speed = 420 + Math.random() * 280;
+    const speed = 400 + Math.random() * 260;
     meteors.push({
-      x: startTop ? Math.random() * w * 0.95 + w * 0.05 : w + 40,
+      x: startTop ? Math.random() * w * 0.85 + w * 0.15 : w + 40,
       y: startTop ? Math.random() * h * 0.38 : Math.random() * h * 0.32,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       life: 0,
-      maxLife: 0.95 + Math.random() * 0.65,
-      len: 125 + Math.random() * 170,
-      width: 1.3 + Math.random() * 1.3,
-      alpha: 0.65 + Math.random() * 0.35,
+      maxLife: 1.0 + Math.random() * 0.6,
+      tail: 55 + Math.random() * 65,               // 星尘尾迹长度（不是一条线）
+      size: 18 + Math.random() * 16,               // 星头大小
+      dot: 1.6 + Math.random() * 1.6,              // 尾迹星尘大小
+      alpha: 0.75 + Math.random() * 0.25,
+      phase: Math.random() * Math.PI * 2,
+      glintAt: 0.12 + Math.random() * 0.35,        // 在生命比例处「闪一下」
+      rot: Math.random() * Math.PI * 0.5,
+      offsets: Array.from({ length: 5 }, () => (Math.random() - 0.5) * 6),
     });
   };
 
   /** 放一小波流星雨（测试/截图用） */
   const burst = (n = 10) => { for (let i = 0; i < n; i++) spawn(); };
+
+  // 画一颗星（没有 sprite 时退回成一个小圆点）
+  const drawStarAt = (x, y, size, alpha, rot) => {
+    if (!starSprite) {
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(0.6, size * 0.12), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,250,233,${Math.min(1, Math.max(0, alpha))})`;
+      ctx.fill();
+      return;
+    }
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.drawImage(starSprite, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  };
 
   const frame = (now) => {
     requestAnimationFrame(frame);
@@ -123,33 +192,44 @@ import { startMusic, stopMusic, isPlaying } from "./bgm.js";
     }
     ctx.clearRect(0, 0, w, h);
     dirty = true;
+    ctx.globalCompositeOperation = "lighter";
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
       m.life += dt;
       m.x += m.vx * dt;
       m.y += m.vy * dt;
       if (m.life > m.maxLife || m.y > h + 180 || m.x < -240) { meteors.splice(i, 1); continue; }
-      const k = Math.sin(Math.min(1, m.life / m.maxLife) * Math.PI) * m.alpha;
+      const prog = Math.min(1, m.life / m.maxLife);
+      const k = Math.sin(prog * Math.PI) * m.alpha;
+      if (k <= 0.01) continue;
       const sp = Math.hypot(m.vx, m.vy) || 1;
-      const tx = m.x - (m.vx / sp) * m.len;
-      const ty = m.y - (m.vy / sp) * m.len;
-      const g = ctx.createLinearGradient(m.x, m.y, tx, ty);
-      g.addColorStop(0, `rgba(255,250,235,${0.98 * k})`);
-      g.addColorStop(0.3, `rgba(215,232,255,${0.5 * k})`);
-      g.addColorStop(1, "rgba(180,210,255,0)");
-      ctx.strokeStyle = g;
-      ctx.lineWidth = Math.max(0.7, m.width * k);
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(m.x, m.y);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
-      // 流星头一点小亮光
-      ctx.beginPath();
-      ctx.arc(m.x, m.y, Math.max(1, m.width * 1.5 * k), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,248,225,${0.55 * k})`;
-      ctx.fill();
+      const dx = m.vx / sp, dy = m.vy / sp;
+      const px = -dy, py = dx;
+      // 星尘尾迹：几颗由大到小、会闪的小星星 / 小光点（不是一条线）
+      for (let j = 0; j < m.offsets.length; j++) {
+        const f = (j + 1) / (m.offsets.length + 1);
+        const shim = 0.55 + 0.45 * Math.sin(m.life * 24 + m.phase + j * 1.7);
+        const dotX = m.x - dx * (m.tail * f) + px * m.offsets[j];
+        const dotY = m.y - dy * (m.tail * f) + py * m.offsets[j];
+        if (j < 3) {
+          const ssize = m.size * (0.34 - j * 0.06) * (0.7 + 0.3 * k) * (0.7 + 0.3 * shim);
+          drawStarAt(dotX, dotY, ssize, k * shim * (1 - 0.35 * f) * 0.8, m.rot + j * 0.7);
+        } else {
+          const r = Math.max(0.6, m.dot * (1 - 0.55 * f) * k * (0.55 + 0.45 * shim));
+          ctx.beginPath();
+          ctx.arc(dotX, dotY, r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255,247,220,${Math.min(0.9, k * shim * (1 - 0.5 * f))})`;
+          ctx.fill();
+        }
+      }
+      // 星头：一颗四芒星，中途会「闪一下」
+      const glint = Math.exp(-Math.pow((prog - m.glintAt) / 0.07, 2));
+      const twinkle = 0.85 + 0.15 * Math.sin(m.life * 18 + m.phase);
+      const sz = m.size * (0.65 + 0.35 * k) * twinkle * (1 + glint * 0.8);
+      drawStarAt(m.x, m.y, sz, k * 1.05, m.rot);
+      if (glint > 0.12) drawStarAt(m.x, m.y, sz * 2.1, glint * 0.65 * k, m.rot);
     }
+    ctx.globalCompositeOperation = "source-over";
   };
   requestAnimationFrame(frame);
 
