@@ -1,9 +1,17 @@
 // ============================================================
 // xmas-extras.js — 附加功能：背景音乐开关 + 流星雨（2D 叠加层）
-// 音乐用 Web Audio 程序化生成（bgm.js），没有音频文件；
+// 背景音乐：优先播放网易云外链的纯音乐《YneTannnTnLaMnropA》(Leonard)；
+//   外链不可用时退回 bgm.js 的程序化铃音（无音频文件）。
 // 流星雨画在独立的透明 canvas 上，只在有流星时重绘，尽量不影响帧率。
 // ============================================================
-import { startMusic, stopMusic, isPlaying } from "./bgm.js";
+import {
+  startMusic as startFallback,
+  stopMusic as stopFallback,
+  isPlaying as fallbackPlaying,
+} from "./bgm.js";
+
+const SONG_URL = "https://music.163.com/song/media/outer/url?id=2088018613.mp3";
+const SONG_TITLE = "YneTannnTnLaMnropA - Leonard";
 
 /* ---------------- 背景音乐 ---------------- */
 (() => {
@@ -11,42 +19,117 @@ import { startMusic, stopMusic, isPlaying } from "./bgm.js";
   const btn = document.getElementById("bgm-btn");
   let enabled = true;
   try { enabled = localStorage.getItem(KEY) !== "off"; } catch (e) { /* 忽略 */ }
+  let fallback = false;
+  let starting = false;
+  let wanting = false;
+
+  const audio = new Audio();
+  audio.loop = true;
+  audio.preload = "none";
+  audio.volume = 0.6;
+  audio.src = SONG_URL;
+  audio.hidden = true;
+  audio.setAttribute("playsinline", "");
+  document.body.appendChild(audio);
+
+  const kickListeners = [];
+  const removeKicks = () => {
+    for (const [type, fn] of kickListeners) window.removeEventListener(type, fn, true);
+    kickListeners.length = 0;
+  };
 
   const render = () => {
     if (!btn) return;
     btn.textContent = enabled ? "♪ 音乐" : "♪ 音乐（关）";
-    btn.title = enabled ? "背景音乐：开（点击关闭）" : "背景音乐：关（点击开启）";
+    const where = fallback ? "内置铃音（网易云外链不可用）" : SONG_TITLE;
+    btn.title = enabled ? `背景音乐：${where}（点击关闭）` : "背景音乐：关（点击开启）";
     btn.setAttribute("aria-label", btn.title);
     btn.style.opacity = enabled ? "" : "0.5";
   };
+
+  const useFallback = () => {
+    if (fallback) return;
+    fallback = true;
+    try { audio.pause(); } catch (e) { /* 忽略 */ }
+    removeKicks();
+    if (enabled && wanting) startFallback();
+    render();
+  };
+
+  const start = () => {
+    if (!enabled) return;
+    wanting = true;
+    if (fallback) { startFallback(); return; }
+    if (starting) return;
+    starting = true;
+    let p;
+    try {
+      p = audio.play();
+    } catch (e) {
+      starting = false;
+      useFallback();
+      return;
+    }
+    if (p && typeof p.then === "function") {
+      p.then(() => { starting = false; }).catch((e) => {
+        starting = false;
+        const name = e && e.name;
+        // 浏览器的自动播放限制：等下一次手势再试，不要误判成外链失败
+        if (name === "NotAllowedError" || name === "AbortError") return;
+        useFallback();
+      });
+    } else {
+      starting = false;
+    }
+  };
+
+  const stop = () => {
+    wanting = false;
+    try { audio.pause(); } catch (e) { /* 忽略 */ }
+    stopFallback();
+  };
+
+  audio.addEventListener("playing", () => {
+    starting = false;
+    removeKicks();
+  });
+  audio.addEventListener("error", () => {
+    if (!fallback) useFallback();
+  });
+
   render();
 
   // 浏览器不允许无手势自动播放：开启状态时，第一次点击/触摸/按键时启动
   if (enabled && btn) {
-    const kick = () => {
-      startMusic();
-      window.removeEventListener("pointerdown", kick, true);
-      window.removeEventListener("keydown", kick, true);
-      window.removeEventListener("touchstart", kick, true);
-      render();
+    const kick = (e) => {
+      const t = e && e.target;
+      if (t && t.closest && t.closest("#bgm-btn")) return; // 按钮本身交给 click 切换
+      start();
     };
-    window.addEventListener("pointerdown", kick, true);
-    window.addEventListener("keydown", kick, true);
-    window.addEventListener("touchstart", kick, true);
+    for (const type of ["pointerdown", "keydown", "touchstart", "touchend", "click"]) {
+      kickListeners.push([type, kick]);
+      window.addEventListener(type, kick, true);
+    }
   }
 
   if (btn) {
     btn.addEventListener("click", () => {
       enabled = !enabled;
       try { localStorage.setItem(KEY, enabled ? "on" : "off"); } catch (e) { /* 忽略 */ }
-      if (enabled) startMusic(); else stopMusic();
+      if (enabled) start(); else stop();
       render();
     });
   }
 
   window.__xmasExtras = Object.assign(window.__xmasExtras || {}, {
     musicEnabled: () => enabled,
-    musicPlaying: isPlaying,
+    musicPlaying: () => (fallback ? fallbackPlaying() : !audio.paused),
+    musicFallback: () => fallback,
+    musicTitle: SONG_TITLE,
+    musicState: () => ({
+      enabled, fallback, starting, paused: audio.paused, readyState: audio.readyState,
+      networkState: audio.networkState, currentTime: audio.currentTime, currentSrc: audio.currentSrc,
+    }),
     toggleMusic: () => { if (btn) btn.click(); },
   });
 })();
